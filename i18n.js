@@ -1,0 +1,161 @@
+// Textes FR / EN. La langue suit le navigateur ; ?lang=fr|en la force et le bouton FR · EN la mémorise.
+const I18N = {
+  fr: {
+    appName: 'Carnet de route',
+    appTagline: 'Tout le voyage au même endroit, à partager',
+    emailPh: 'E-mail', passwordPh: 'Mot de passe',
+    login: 'Se connecter', register: 'Créer un compte', forgot: 'Mot de passe oublié ?', or: 'ou',
+    google: 'Continuer avec Google', tryDemo: 'Essayer sans compte', logout: 'Se déconnecter',
+    verifyTitle: 'Vérifie ton e-mail',
+    verifyText: 'Un lien a été envoyé à {email}. Il sert à protéger les voyages partagés : seule la personne qui reçoit les e-mails de cette adresse peut y accéder.',
+    verifiedDone: "J'ai cliqué sur le lien", resend: "Renvoyer l'e-mail", resent: 'E-mail renvoyé', notYet: "L'adresse n'est pas encore vérifiée.",
+    errEmail: 'Entre une adresse e-mail valide.', errPassword: 'Le mot de passe doit faire au moins 6 caractères.',
+    errLogin: 'E-mail ou mot de passe incorrect.', errExists: 'Un compte existe déjà avec cet e-mail.',
+    errGeneric: "Ça n'a pas marché. Réessaie.", resetSent: 'E-mail de réinitialisation envoyé.',
+    demoBanner: 'Mode démo : rien n’est enregistré', demoExit: 'Quitter',
+    myTrips: 'Mes voyages', newTrip: 'Nouveau voyage', noTrips: 'Ton premier carnet de route',
+    noTripsText: 'Crée un voyage pour y noter vols, hôtels, transferts et lieux à voir.',
+    sharedWith: 'Partagé avec {names}', sharedBy: 'Partagé par {name}',
+    daysBefore: 'J-{n}', dayDuring: 'Jour {n}/{total}', tripOver: 'Terminé', undated: 'Sans dates',
+    nights: '{n} nuit', nightsPl: '{n} nuits',
+    tabEssentials: 'Essentiel', tabPlaces: 'Lieux', tabMap: 'Carte',
+    flights: 'Vols', stays: 'Hébergements', transfers: 'Transferts', notes: 'Notes',
+    flight: 'Vol', stay: 'Hébergement', transfer: 'Transfert', note: 'Note',
+    add: 'Ajouter', addWhat: 'Ajouter au voyage', addPlace: 'Ajouter un lieu',
+    emptyEssentials: 'Ajoute tes vols, hôtels et transferts : tout sera trié par date.',
+    emptyPlaces: 'Note les restos, plages, temples et activités repérés, rangés par endroit.',
+    all: 'Tout', toDo: 'À faire', done: 'Fait', markDone: 'Marquer comme fait', markTodo: 'Remettre à faire',
+    otherArea: 'Sans endroit',
+    // Formulaires
+    save: 'Enregistrer', cancel: 'Annuler', delete: 'Supprimer', close: 'Fermer', edit: 'Modifier',
+    confirmDelete: 'Supprimer « {name} » ?', confirmDeleteTrip: 'Supprimer le voyage « {name} » et tout son contenu ? Les personnes avec qui tu l’as partagé n’y auront plus accès.',
+    required: 'Ce champ est obligatoire.',
+    tripTitle: 'Nom du voyage', tripTitlePh: 'Thaïlande', tripDest: 'Destination', tripDestPh: 'Thaïlande',
+    tripDestHint: 'Sert à centrer la carte et à chercher des photos.',
+    start: 'Début', end: 'Fin', editTrip: 'Modifier le voyage', deleteTrip: 'Supprimer le voyage',
+    from: 'Départ', to: 'Arrivée', fromPh: 'CDG Paris', toPh: 'BKK Bangkok',
+    airline: 'Compagnie', flightNo: 'N° de vol', depDate: 'Date de départ', depTime: 'Heure de départ',
+    arrDate: "Date d'arrivée", arrTime: "Heure d'arrivée", bookingRef: 'Référence de réservation',
+    seat: 'Sièges', baggage: 'Bagages', terminal: 'Terminal',
+    hotelName: 'Nom', address: 'Adresse', checkIn: 'Arrivée', checkOut: 'Départ',
+    checkInTime: 'Heure d’arrivée', phone: 'Téléphone', link: 'Lien', linkPh: 'https://…',
+    mode: 'Moyen', company: 'Compagnie / chauffeur', date: 'Date', time: 'Heure',
+    modes: { taxi: 'Taxi / VTC', van: 'Minivan', bus: 'Bus', train: 'Train', ferry: 'Ferry / bateau', car: 'Voiture', other: 'Autre' },
+    noteTitle: 'Titre', noteTitlePh: 'Visa, assurance, budget…', text: 'Texte', notesField: 'Notes',
+    copy: 'Copier', copied: 'Copié', openMaps: 'Ouvrir dans Maps', openLink: 'Ouvrir le lien',
+    // Lieux
+    placeName: 'Nom du lieu', placeNamePh: 'Wat Pho', category: 'Catégorie', area: 'Endroit',
+    areaPh: 'Bangkok, Krabi, Koh Lanta…', areaHint: 'Les lieux sont regroupés par endroit.',
+    location: 'Emplacement', locSearchPh: 'Chercher une adresse ou coller un lien Google Maps',
+    locSearch: 'Chercher', locHint: 'Ou touche la carte pour placer le pin.', locNone: 'Aucun résultat.',
+    locShortLink: 'Ce lien court ne contient pas de coordonnées : ouvre-le, puis copie le lien complet depuis la barre d’adresse, ou cherche le nom.',
+    locFound: 'Emplacement trouvé', locClear: 'Retirer le pin',
+    photo: 'Photo', addPhoto: 'Ajouter une photo', changePhoto: 'Changer la photo', removePhoto: 'Retirer la photo',
+    cats: { food: 'Resto', cafe: 'Café / bar', beach: 'Plage', temple: 'Temple / culture', nature: 'Nature', activity: 'Activité', market: 'Marché / shopping', other: 'Autre' },
+    // Couverture
+    cover: 'Photo de couverture', fromPhone: 'Mes photos', searchImages: 'Rechercher', searchPh: 'Krabi, Phi Phi…',
+    searching: 'Recherche…', imgCredit: 'Photo : {who}, Wikimedia Commons', noCover: 'Retirer la photo',
+    photoTooBig: 'Image trop lourde, essaie une autre.',
+    // Partage
+    share: 'Partager', shareTitle: 'Partager le voyage', shareText: 'Les personnes ajoutées voient et modifient tout le voyage. Elles se connectent avec cette adresse e-mail.',
+    owner: 'Propriétaire', you: 'toi', addEmail: 'Ajouter', emailInvitePh: 'adresse@exemple.com',
+    invite: 'Envoyer l’invitation', inviteMsg: 'Tu as maintenant accès au voyage « {trip} » sur Trip Book. Connecte-toi avec {email} : {url}',
+    removeMember: 'Retirer', alreadyMember: 'Cette personne a déjà accès.', maxMembers: '10 personnes maximum.',
+    onlyOwner: 'Seule la personne qui a créé le voyage peut gérer le partage.', leaveTrip: 'Quitter ce voyage',
+    confirmLeave: 'Quitter « {name} » ? Tu n’y auras plus accès.',
+    offline: 'Hors connexion : les changements seront envoyés au retour du réseau.',
+    saved: 'Enregistré', deleted: 'Supprimé', back: 'Retour', menu: 'Menu', language: 'English',
+    mapEmpty: 'Les lieux et hôtels avec un emplacement apparaissent ici.', addHere: 'Ajouter un lieu ici',
+  },
+  en: {
+    appName: 'Trip Book',
+    appTagline: 'Your whole trip in one place, ready to share',
+    emailPh: 'Email', passwordPh: 'Password',
+    login: 'Sign in', register: 'Create account', forgot: 'Forgot password?', or: 'or',
+    google: 'Continue with Google', tryDemo: 'Try without an account', logout: 'Sign out',
+    verifyTitle: 'Check your email',
+    verifyText: 'We sent a link to {email}. It protects shared trips: only whoever receives this address’s emails can open them.',
+    verifiedDone: 'I clicked the link', resend: 'Resend email', resent: 'Email sent again', notYet: 'This address isn’t verified yet.',
+    errEmail: 'Enter a valid email address.', errPassword: 'Passwords need at least 6 characters.',
+    errLogin: 'Wrong email or password.', errExists: 'An account already uses this email.',
+    errGeneric: 'That didn’t work. Try again.', resetSent: 'Reset email sent.',
+    demoBanner: 'Demo mode: nothing is saved', demoExit: 'Exit',
+    myTrips: 'Your trips', newTrip: 'New trip', noTrips: 'Your first trip book',
+    noTripsText: 'Create a trip to keep flights, hotels, transfers and places to see.',
+    sharedWith: 'Shared with {names}', sharedBy: 'Shared by {name}',
+    daysBefore: 'In {n} d', dayDuring: 'Day {n}/{total}', tripOver: 'Over', undated: 'No dates',
+    nights: '{n} night', nightsPl: '{n} nights',
+    tabEssentials: 'Essentials', tabPlaces: 'Places', tabMap: 'Map',
+    flights: 'Flights', stays: 'Stays', transfers: 'Transfers', notes: 'Notes',
+    flight: 'Flight', stay: 'Stay', transfer: 'Transfer', note: 'Note',
+    add: 'Add', addWhat: 'Add to the trip', addPlace: 'Add a place',
+    emptyEssentials: 'Add your flights, hotels and transfers: everything is sorted by date.',
+    emptyPlaces: 'Keep the restaurants, beaches, temples and activities you spot, grouped by area.',
+    all: 'All', toDo: 'To do', done: 'Done', markDone: 'Mark as done', markTodo: 'Mark as to do',
+    otherArea: 'No area',
+    save: 'Save', cancel: 'Cancel', delete: 'Delete', close: 'Close', edit: 'Edit',
+    confirmDelete: 'Delete “{name}”?', confirmDeleteTrip: 'Delete the trip “{name}” and everything in it? People you shared it with lose access too.',
+    required: 'This field is required.',
+    tripTitle: 'Trip name', tripTitlePh: 'Thailand', tripDest: 'Destination', tripDestPh: 'Thailand',
+    tripDestHint: 'Used to center the map and search for photos.',
+    start: 'Start', end: 'End', editTrip: 'Edit trip', deleteTrip: 'Delete trip',
+    from: 'From', to: 'To', fromPh: 'CDG Paris', toPh: 'BKK Bangkok',
+    airline: 'Airline', flightNo: 'Flight no.', depDate: 'Departure date', depTime: 'Departure time',
+    arrDate: 'Arrival date', arrTime: 'Arrival time', bookingRef: 'Booking reference',
+    seat: 'Seats', baggage: 'Baggage', terminal: 'Terminal',
+    hotelName: 'Name', address: 'Address', checkIn: 'Check-in', checkOut: 'Check-out',
+    checkInTime: 'Check-in time', phone: 'Phone', link: 'Link', linkPh: 'https://…',
+    mode: 'Type', company: 'Company / driver', date: 'Date', time: 'Time',
+    modes: { taxi: 'Taxi / ride', van: 'Minivan', bus: 'Bus', train: 'Train', ferry: 'Ferry / boat', car: 'Car', other: 'Other' },
+    noteTitle: 'Title', noteTitlePh: 'Visa, insurance, budget…', text: 'Text', notesField: 'Notes',
+    copy: 'Copy', copied: 'Copied', openMaps: 'Open in Maps', openLink: 'Open link',
+    placeName: 'Place name', placeNamePh: 'Wat Pho', category: 'Category', area: 'Area',
+    areaPh: 'Bangkok, Krabi, Koh Lanta…', areaHint: 'Places are grouped by area.',
+    location: 'Location', locSearchPh: 'Search an address or paste a Google Maps link',
+    locSearch: 'Search', locHint: 'Or tap the map to drop the pin.', locNone: 'No results.',
+    locShortLink: 'Short links carry no coordinates: open it, copy the full link from the address bar, or search the name.',
+    locFound: 'Location found', locClear: 'Remove pin',
+    photo: 'Photo', addPhoto: 'Add a photo', changePhoto: 'Change photo', removePhoto: 'Remove photo',
+    cats: { food: 'Food', cafe: 'Café / bar', beach: 'Beach', temple: 'Temple / culture', nature: 'Nature', activity: 'Activity', market: 'Market / shopping', other: 'Other' },
+    cover: 'Cover photo', fromPhone: 'Your photos', searchImages: 'Search', searchPh: 'Krabi, Phi Phi…',
+    searching: 'Searching…', imgCredit: 'Photo: {who}, Wikimedia Commons', noCover: 'Remove photo',
+    photoTooBig: 'Image too large, try another one.',
+    share: 'Share', shareTitle: 'Share the trip', shareText: 'People you add can see and edit the whole trip. They sign in with this email address.',
+    owner: 'Owner', you: 'you', addEmail: 'Add', emailInvitePh: 'name@example.com',
+    invite: 'Send invitation', inviteMsg: 'I added you to the trip “{trip}” on Trip Book. Sign in with {email}: {url}',
+    removeMember: 'Remove', alreadyMember: 'This person already has access.', maxMembers: '10 people at most.',
+    onlyOwner: 'Only the trip owner can manage sharing.', leaveTrip: 'Leave this trip',
+    confirmLeave: 'Leave “{name}”? You’ll lose access.',
+    offline: 'Offline: changes will sync when you’re back online.',
+    saved: 'Saved', deleted: 'Deleted', back: 'Back', menu: 'Menu', language: 'Français',
+    mapEmpty: 'Places and stays with a location show up here.', addHere: 'Add a place here',
+  }
+};
+
+let currentLang = (() => {
+  const q = new URLSearchParams(location.search).get('lang');
+  if (q === 'fr' || q === 'en') return q;
+  try { const s = localStorage.getItem('tripbook-lang'); if (s === 'fr' || s === 'en') return s; } catch {}
+  return (navigator.language || 'fr').toLowerCase().startsWith('fr') ? 'fr' : 'en';
+})();
+
+function t(key, vars) {
+  const path = key.split('.');
+  let v = path.reduce((o, k) => (o && o[k] !== undefined ? o[k] : undefined), I18N[currentLang]);
+  if (v === undefined) v = path.reduce((o, k) => (o && o[k] !== undefined ? o[k] : undefined), I18N.fr);
+  if (typeof v !== 'string') return key;
+  return vars ? v.replace(/\{(\w+)\}/g, (_, k) => (vars[k] ?? '')) : v;
+}
+
+function setLang(lang) {
+  currentLang = lang;
+  try { localStorage.setItem('tripbook-lang', lang); } catch {}
+  document.documentElement.lang = lang;
+  applyStaticI18n();
+}
+
+function applyStaticI18n() {
+  document.querySelectorAll('[data-i18n]').forEach(el => { el.textContent = t(el.dataset.i18n); });
+  document.querySelectorAll('[data-i18n-ph]').forEach(el => { el.placeholder = t(el.dataset.i18nPh); });
+  document.title = t('appName');
+}

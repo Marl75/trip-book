@@ -1,0 +1,53 @@
+// Fichiers de l'appli : réseau d'abord (une mise en ligne arrive au prochain chargement), cache si hors connexion.
+// Bibliothèques, polices et tuiles : cache d'abord. Changer CACHE_NAME seulement si la liste ci-dessous change.
+const CACHE_NAME = 'trip-book-v1';
+const STATIC_ASSETS = [
+  './', './index.html', './style.css', './logic.js', './i18n.js', './demo.js', './app.js', './manifest.json',
+  './icons/icon.svg', './icons/icon-192.png',
+  'https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap',
+  'https://unpkg.com/leaflet@1.9.4/dist/leaflet.css',
+  'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js'
+];
+
+self.addEventListener('install', event => {
+  event.waitUntil(caches.open(CACHE_NAME).then(c => c.addAll(STATIC_ASSETS)).then(() => self.skipWaiting()));
+});
+
+self.addEventListener('activate', event => {
+  event.waitUntil(
+    caches.keys().then(keys => Promise.all(keys.filter(k => k !== CACHE_NAME).map(k => caches.delete(k))))
+      .then(() => self.clients.claim())
+  );
+});
+
+const NEVER_CACHE = ['firestore.googleapis.com', 'www.googleapis.com', 'identitytoolkit.googleapis.com',
+  'securetoken.googleapis.com', 'nominatim.openstreetmap.org', 'commons.wikimedia.org'];
+// Tuiles OpenStreetMap : laissées au cache HTTP du navigateur (règles d'usage OSM)
+NEVER_CACHE.push('tile.openstreetmap.org');
+
+self.addEventListener('fetch', event => {
+  const req = event.request;
+  if (req.method !== 'GET') return;
+  const url = new URL(req.url);
+  if (NEVER_CACHE.includes(url.hostname) || url.pathname.startsWith('/__/auth')) return;
+
+  if (url.origin === self.location.origin) {
+    event.respondWith(
+      fetch(req).then(res => {
+        if (res.ok) { const copy = res.clone(); caches.open(CACHE_NAME).then(c => c.put(req, copy)); }
+        return res;
+      }).catch(() => caches.match(req, { ignoreSearch: req.mode === 'navigate' })
+        .then(hit => hit || (req.mode === 'navigate' ? caches.match('./index.html') : undefined)))
+    );
+    return;
+  }
+
+  // Photos Wikimedia et tuiles de carte : cache d'abord pour les revoir hors connexion
+  event.respondWith(
+    caches.match(req).then(hit => hit || fetch(req).then(res => {
+      const ok = res.ok || (res.type === 'opaque' && ['script', 'style', 'font', 'image'].includes(req.destination));
+      if (ok) { const copy = res.clone(); caches.open(CACHE_NAME).then(c => c.put(req, copy)); }
+      return res;
+    }))
+  );
+});

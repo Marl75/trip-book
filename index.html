@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Trip Book</title>
+  <meta name="description" content="Carnet de route : vols, hôtels, transferts et lieux d'un voyage, à partager.">
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#2F6B4F">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Trip Book">
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icons/icon-180.png">
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <!-- Connexion -->
+  <div id="auth-screen" class="auth-screen hidden">
+    <div class="auth-card">
+      <img src="icons/icon.svg" alt="" class="auth-logo" width="72" height="72">
+      <h1 class="auth-title" data-i18n="appName">Carnet de route</h1>
+      <p class="auth-subtitle" data-i18n="appTagline">Tout le voyage au même endroit, à partager</p>
+      <form id="auth-form" class="auth-form" novalidate>
+        <input type="email" id="auth-email" class="input" autocomplete="email" data-i18n-ph="emailPh" placeholder="E-mail">
+        <input type="password" id="auth-password" class="input" autocomplete="current-password" data-i18n-ph="passwordPh" placeholder="Mot de passe">
+        <div id="auth-error" class="form-error hidden" role="alert"></div>
+        <button type="submit" class="btn primary" data-i18n="login">Se connecter</button>
+        <button type="button" id="btn-register" class="btn" data-i18n="register">Créer un compte</button>
+        <button type="button" id="btn-forgot" class="btn link" data-i18n="forgot">Mot de passe oublié ?</button>
+        <div class="auth-divider"><span data-i18n="or">ou</span></div>
+        <button type="button" id="btn-google" class="btn google">
+          <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92a5.06 5.06 0 0 1-2.2 3.32v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.1z"/><path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/><path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/><path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/></svg>
+          <span data-i18n="google">Continuer avec Google</span>
+        </button>
+        <a class="btn link" href="?demo" data-i18n="tryDemo">Essayer sans compte</a>
+      </form>
+      <button type="button" class="lang-switch" data-action="toggle-lang">FR · EN</button>
+    </div>
+  </div>
+
+  <!-- Vérification de l'e-mail -->
+  <div id="verify-screen" class="auth-screen hidden">
+    <div class="auth-card">
+      <img src="icons/icon.svg" alt="" class="auth-logo" width="72" height="72">
+      <h1 class="auth-title" data-i18n="verifyTitle">Vérifie ton e-mail</h1>
+      <p class="auth-subtitle" id="verify-text"></p>
+      <div class="auth-form">
+        <button type="button" id="btn-verified" class="btn primary" data-i18n="verifiedDone">J'ai cliqué sur le lien</button>
+        <button type="button" id="btn-resend" class="btn" data-i18n="resend">Renvoyer l'e-mail</button>
+        <button type="button" class="btn link" data-action="logout" data-i18n="logout">Se déconnecter</button>
+        <div id="verify-msg" class="form-hint"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Application -->
+  <main id="app" class="app hidden" aria-live="polite"></main>
+
+  <!-- Feuilles (formulaires, partage, photos) -->
+  <div id="sheet-backdrop" class="sheet-backdrop hidden"></div>
+  <section id="sheet" class="sheet hidden" role="dialog" aria-modal="true" aria-labelledby="sheet-title"></section>
+
+  <div id="toast" class="toast hidden" role="status"></div>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
+  <script src="logic.js"></script>
+  <script src="i18n.js"></script>
+  <script src="demo.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

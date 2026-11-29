@@ -1,0 +1,16 @@
+{
+  "name": "Trip Book · Carnet de route",
+  "short_name": "Trip Book",
+  "description": "Vols, hôtels, transferts et lieux d'un voyage, à partager / Flights, stays, transfers and places for a trip, ready to share",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#F7F8F6",
+  "theme_color": "#2F6B4F",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
