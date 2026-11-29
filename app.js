@@ -509,9 +509,9 @@ function placeCard(p) {
   const c = p.category || 'other';
   const img = safeImg(p.photo);
   return `<article class="place ${p.done ? 'is-done' : ''}" data-action="edit-place" data-id="${esc(p.id)}" tabindex="0">
-    ${img ? `<img class="place-img" src="${esc(img)}" alt="" loading="lazy">` : `<div class="place-img place-img-empty" style="color:${CAT_COLORS[c]}">${icon(c, 26)}</div>`}
+    ${img ? `<img class="place-img" src="${esc(img)}" alt="" loading="lazy">` : `<div class="place-img place-img-empty">${icon(c, 24)}</div>`}
     <div class="place-body">
-      <div class="place-cat" style="color:${CAT_COLORS[c]}"><span class="dot" style="background:${CAT_COLORS[c]}"></span>${esc(t('cats.' + c))}</div>
+      <div class="place-cat"><span class="dot" style="background:${CAT_COLORS[c]}"></span>${esc(t('cats.' + c))}</div>
       <h3 class="place-name">${esc(p.name)}</h3>
       ${p.notes ? `<p class="place-notes">${esc(p.notes)}</p>` : ''}
       <div class="place-actions">
