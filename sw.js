@@ -1,8 +1,9 @@
-// Fichiers de l'appli : réseau d'abord (une mise en ligne arrive au prochain chargement), cache si hors connexion.
+// Fichiers de l'appli : réseau d'abord, en revalidant toujours auprès du serveur (pas de copie HTTP périmée),
+// cache si hors connexion. index.html charge style.css?v=… et app.js?v=… : tools/bump-version.sh change ce numéro.
 // Bibliothèques, polices et tuiles : cache d'abord. Changer CACHE_NAME seulement si la liste ci-dessous change.
-const CACHE_NAME = 'trip-book-v3';
+const CACHE_NAME = 'trip-book-v4';
 const STATIC_ASSETS = [
-  './', './index.html', './style.css', './logic.js', './i18n.js', './demo.js', './app.js', './manifest.json',
+  './', './index.html', './manifest.json',
   './icons/icon.svg', './icons/icon-192.png',
   'https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap',
   'https://unpkg.com/leaflet@1.9.4/dist/leaflet.css',
@@ -36,7 +37,7 @@ self.addEventListener('fetch', event => {
 
   if (url.origin === self.location.origin) {
     event.respondWith(
-      fetch(req).then(res => {
+      fetch(new Request(req.url, { cache: 'no-cache', credentials: 'same-origin' })).then(res => {
         if (res.ok) { const copy = res.clone(); caches.open(CACHE_NAME).then(c => c.put(req, copy)); }
         return res;
       }).catch(() => caches.match(req, { ignoreSearch: req.mode === 'navigate' })

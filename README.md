@@ -36,7 +36,7 @@ Members are matched by **verified** email address (`email_verified` in the rules
 
 ## Deploy
 
-1. Host the folder on any static host (GitHub Pages like the other apps).
+1. Run `./tools/bump-version.sh` (new `?v=` on `style.css` and the scripts in `index.html`, so installed apps pick up the new files at once), then host the folder on any static host (GitHub Pages like the other apps).
 2. Publish `firestore.rules`: it **replaces** the rules of My Trips and keeps its `users/{uid}/destinations` rule.
 3. Firebase console → Authentication → Settings → Authorized domains: add the site's domain if it isn't there yet.
 

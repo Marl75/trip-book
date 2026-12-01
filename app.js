@@ -1153,5 +1153,16 @@ if (DEMO) start(Store.demoUser);
 else setupAuth();
 
 if ('serviceWorker' in navigator && location.protocol === 'https:') {
-  navigator.serviceWorker.register('sw.js').catch(() => {});
+  const hadController = !!navigator.serviceWorker.controller;
+  navigator.serviceWorker.register('sw.js').then(reg => {
+    // Appli installée : vérifier s'il y a une nouvelle version à chaque retour dessus
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') reg.update().catch(() => {}); });
+  }).catch(() => {});
+  // Nouvelle version prise en main : recharger une fois, sauf si un formulaire est ouvert
+  let reloading = false;
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (!hadController || reloading || document.body.classList.contains('sheet-open')) return;
+    reloading = true;
+    location.reload();
+  });
 }
