@@ -246,6 +246,7 @@ const state = {
   cat: 'all', area: 'all', fav: 'all',
   sort: (() => { try { return localStorage.getItem('tripbook-sort') === 'rating' ? 'rating' : 'name'; } catch { return 'name'; } })(),
   openFlights: new Set(), airline: 'all',
+  ess: (() => { try { const v = localStorage.getItem('tripbook-ess'); return ['flight', 'stay', 'transfer', 'note'].includes(v) ? v : 'flight'; } catch { return 'flight'; } })(),
   map: null, mapView: null,
 };
 
@@ -447,7 +448,7 @@ function renderTrip(trip) {
   if (state.tab === 'essentials') body = renderEssentials();
   else if (state.tab === 'places') body = renderPlaces();
   else body = renderMapTab();
-  const fabLabel = state.tab === 'essentials' ? t('add') : t('addPlace');
+  const fabLabel = state.tab === 'essentials' ? t('addKind.' + state.ess) : t('addPlace');
   return `
     <div class="hero">
       ${coverHtml(trip, 'hero-img')}
@@ -475,7 +476,7 @@ function renderTrip(trip) {
       ${tabs.map(([k, ic, label]) => `<a role="tab" aria-selected="${state.tab === k}" class="tab ${state.tab === k ? 'active' : ''}" href="#/trip/${encodeURIComponent(trip.id)}/${k}">${icon(ic, 18)}<span>${esc(label)}</span></a>`).join('')}
     </nav>
     <div class="page tab-page ${state.tab === 'map' ? 'map-page' : ''}">${body}</div>
-    <button class="fab" data-action="${state.tab === 'essentials' ? 'add-item' : 'add-place'}">${icon('plus')} <span>${esc(fabLabel)}</span></button>`;
+    <button class="fab" data-action="${state.tab === 'essentials' ? 'new-item' : 'add-place'}" data-kind="${state.ess}">${icon('plus')} <span>${esc(fabLabel)}</span></button>`;
 }
 
 // ---------- Onglet Essentiel ----------
@@ -492,14 +493,26 @@ function renderEssentials() {
     ${airlines.map(a => `<button class="chip ${state.airline === a ? 'on' : ''}" data-action="airline" data-airline="${esc(a)}">${esc(a)}</button>`).join('')}
   </div>` : '';
   const byAirline = i => i.kind !== 'flight' || state.airline === 'all' || (i.airline || '').trim() === state.airline;
-  return filterBar(['airline']) + KINDS.map(kind => {
-    const all = Logic.sortItems(state.items.filter(i => i.kind === kind && byAirline(i)));
-    const ic = kind === 'transfer' ? 'car' : kind;
-    // Les vols « proposition » (pas encore réservés) ont leur propre section, juste après les vols réservés
-    return section(ic, t(KIND_SECTION[kind]), all.filter(i => !isOption(i)))
+  // Sous-onglets : Vols / Hôtels / Transferts / Notes, un seul affiché à la fois
+  const kind = state.ess;
+  const kindIcon = k => k === 'transfer' ? 'car' : k;
+  const tabs = `<div class="ess-tabs" role="tablist">${KINDS.map(k => {
+    const n = state.items.filter(i => i.kind === k).length;
+    return `<button role="tab" class="ess-tab ${k === kind ? 'on' : ''}" aria-selected="${k === kind}" data-action="ess-tab" data-kind="${k}">${icon(kindIcon(k), 18)}<span>${esc(t('essTabs.' + k))}</span>${n ? `<span class="ess-n">${n}</span>` : ''}</button>`;
+  }).join('')}</div>`;
+  const all = Logic.sortItems(state.items.filter(i => i.kind === kind && byAirline(i)));
+  const ic = kindIcon(kind);
+  let body = '';
+  if (!state.items.some(i => i.kind === kind)) {
+    body = `<div class="empty small"><p>${esc(t('emptyKind.' + kind))}</p><button class="btn primary" data-action="new-item" data-kind="${kind}">${icon('plus', 18)} ${esc(t('addKind.' + kind))}</button></div>`;
+  } else {
+    // Réservés d'abord, puis les propositions (vols et hébergements)
+    body = (kind === 'flight' ? filterBar(['airline']) : '')
+      + section(ic, t(KIND_SECTION[kind]), all.filter(i => !isOption(i)))
       + (kind === 'flight' ? section(ic, t('flightOptions'), all.filter(isOption), 'is-options') : '')
       + (kind === 'stay' ? section(ic, t('stayOptions'), all.filter(isOption), 'is-options') : '');
-  }).join('');
+  }
+  return tabs + body;
 }
 
 function refRow(ref) {
@@ -512,6 +525,13 @@ function linkRow(item) {
   if (safeUrl(item.link)) parts.push(`<a class="pill-link" href="${esc(safeUrl(item.link))}" target="_blank" rel="noopener">${icon('link', 16)} ${esc(t('openLink'))}</a>`);
   if (item.phone) parts.push(`<a class="pill-link" href="tel:${esc(item.phone.replace(/[^\d+]/g, ''))}">${icon('phone', 16)} ${esc(item.phone)}</a>`);
   return parts.length ? `<div class="link-row">${parts.join('')}</div>` : '';
+}
+// Photos d'un hébergement : galerie qui défile au doigt
+function stayGallery(item) {
+  const list = (Array.isArray(item.photos) && item.photos.length ? item.photos : [item.photo]).map(safeImg).filter(Boolean);
+  if (!list.length) return '';
+  return `<div class="stay-gallery">${list.map(u => `<img src="${esc(u)}" alt="" loading="lazy">`).join('')}</div>`
+    + (list.length > 1 ? `<div class="gallery-count">${icon('photo', 14)} ${list.length}</div>` : '');
 }
 function notesHtml(n) { return n ? `<p class="card-notes">${esc(n)}</p>` : ''; }
 function dayDiff(a, b) {
@@ -545,6 +565,7 @@ function itemCard(item) {
   if (item.kind === 'stay') {
     const n = Logic.nightsBetween(item.date, item.endDate);
     return `<article class="card" ${open} tabindex="0">
+      ${stayGallery(item)}
       <div class="card-kicker">${esc(fmtDate(item.date))}${item.endDate ? ' → ' + esc(fmtDate(item.endDate)) : ''}${n ? ' · ' + esc(nightsLabel(n)) : ''}${item.status === 'option' ? `<span class="tag-option">${esc(t('option'))}</span>` : ''}</div>
       <h3 class="card-title">${esc(item.title)}</h3>
       ${item.price ? `<div class="price-row">${esc(item.price)}</div>` : ''}
@@ -849,7 +870,7 @@ function openForm({ title, fields, values = {}, withLocation, withPhoto, onSave,
     const form = $('form', sheet);
     const cleanups = [];
     if (loc) cleanups.push(mountLocationPicker(sheet, loc, form));
-    if (photo) mountPhotoSlot($('[data-photo-slot]', sheet), photo, () => form.elements.name?.value || form.elements.area?.value || '');
+    if (photo) mountPhotoSlot($('[data-photo-slot]', sheet), photo, () => form.elements.name?.value || form.elements.title?.value || form.elements.area?.value || '');
     form.addEventListener('submit', e => {
       e.preventDefault();
       const data = readForm(form, fields);
@@ -1234,8 +1255,12 @@ function openItemForm(kind, item) {
   openForm({
     title: item ? t(kind) : `${t('add')} · ${t(kind)}`,
     fields: itemFields(kind), values: item || {},
-    withLocation: kind === 'stay',
-    onSave: data => item ? Store.updateSub(trip.id, 'items', item.id, data) : Store.addSub(trip.id, 'items', { kind, ...data }),
+    withLocation: kind === 'stay', withPhoto: kind === 'stay',
+    onSave: data => {
+      // Une photo changée à la main remplace la galerie
+      if (kind === 'stay' && data.photo !== ((item && item.photos && item.photos[0]) || (item && item.photo) || '')) data.photos = data.photo ? [data.photo] : [];
+      item ? Store.updateSub(trip.id, 'items', item.id, data) : Store.addSub(trip.id, 'items', { kind, ...data });
+    },
     onDelete: item ? () => Store.deleteSub(trip.id, 'items', item.id) : null
   });
 }
@@ -1277,7 +1302,8 @@ function openMenu() {
 // Phase de capture : les popups Leaflet bloquent la propagation des clics.
 document.addEventListener('click', e => {
   const link = e.target.closest('a[href]');
-  if (link && !link.dataset.action) return; // liens normaux (Maps, onglets…), y compris dans une carte
+  if (link && !link.dataset.action) return;
+  if (e.target.closest('.stay-gallery')) return; // liens normaux (Maps, onglets…), y compris dans une carte
   const el = e.target.closest('[data-action]');
   if (!el) return;
   const a = el.dataset.action;
@@ -1314,6 +1340,7 @@ document.addEventListener('click', e => {
     case 'filter-clear': el.dataset.dims.split(',').filter(d => d !== 'sort').forEach(d => setFilter(d, 'all')); render(); break;
     case 'cat': state.cat = el.dataset.cat; render(); break;
     case 'airline': state.airline = el.dataset.airline; render(); break;
+    case 'ess-tab': state.ess = el.dataset.kind; try { localStorage.setItem('tripbook-ess', state.ess); } catch {} render(); break;
     case 'sort': state.sort = el.dataset.sort; try { localStorage.setItem('tripbook-sort', state.sort); } catch {} render(); break;
     case 'toggle-flight': { const id = el.dataset.id; state.openFlights.has(id) ? state.openFlights.delete(id) : state.openFlights.add(id); render(); break; }
     case 'area': {

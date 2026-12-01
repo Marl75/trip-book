@@ -452,3 +452,21 @@ select.input { appearance: none; background-image: url("data:image/svg+xml,%3Csv
 .opt-n { font-size: 13px; color: var(--text-3); font-variant-numeric: tabular-nums; }
 .opt-check { width: 18px; color: var(--green); display: flex; }
 .opt.on .opt-label { font-weight: 700; color: var(--green-ink); }
+
+/* ---------- Essentiel : sous-onglets Vols / Hôtels / Transferts / Notes ---------- */
+.ess-tabs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; padding: 4px; margin-bottom: 16px; background: var(--raised); border-radius: 14px; }
+.ess-tab { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: 56px; padding: 6px 4px; border-radius: 10px; font-size: 12.5px; font-weight: 600; color: var(--text-2); position: relative; transition: background-color .15s var(--ease), color .15s var(--ease); }
+.ess-tab .ic { color: var(--text-3); }
+.ess-tab:hover { background: rgba(255,255,255,.6); }
+.ess-tab.on { background: var(--card); color: var(--green-ink); box-shadow: 0 1px 3px rgba(28,37,48,.12); }
+.ess-tab.on .ic { color: var(--green); }
+.ess-n { position: absolute; top: 4px; right: 6px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: var(--tint-strong); color: var(--green-ink); font-size: 11px; font-weight: 700; display: flex; align-items: center; justify-content: center; }
+.ess-tab.on .ess-n { background: var(--green); color: #fff; }
+
+/* ---------- Hébergements : galerie photo en tête de carte ---------- */
+.card { position: relative; }
+.stay-gallery { display: flex; gap: 2px; overflow-x: auto; scroll-snap-type: x mandatory; margin: -16px -16px 12px; border-radius: 14px 14px 0 0; scrollbar-width: none; cursor: grab; }
+.is-options .stay-gallery { margin: -16px -16px 12px; }
+.stay-gallery::-webkit-scrollbar { display: none; }
+.stay-gallery img { flex: 0 0 100%; width: 100%; height: 180px; object-fit: cover; scroll-snap-align: start; background: var(--raised); }
+.gallery-count { position: absolute; top: 10px; right: 10px; display: flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 10px; background: rgba(0,0,0,.5); color: #fff; font-size: 12px; font-weight: 600; pointer-events: none; }
