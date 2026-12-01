@@ -32,6 +32,19 @@ function englishMapStyle() {
       const tf = layer.layout && layer.layout['text-field'];
       if (tf && JSON.stringify(tf).includes('name')) layer.layout['text-field'] = LABEL_EN;
     }
+    // Liberty n'affiche pas les lignes de ferry : on les ajoute sous les libellés
+    const firstLabel = style.layers.findIndex(l => l.type === 'symbol');
+    style.layers.splice(firstLabel < 0 ? style.layers.length : firstLabel, 0, {
+      id: 'ferry-routes', type: 'line', source: 'openmaptiles', 'source-layer': 'transportation', minzoom: 6,
+      filter: ['==', ['get', 'class'], 'ferry'],
+      layout: { 'line-join': 'round', 'line-cap': 'round' },
+      paint: {
+        'line-color': '#3F7CC4',
+        'line-width': ['interpolate', ['linear'], ['zoom'], 6, 1, 10, 1.6, 14, 2.4],
+        'line-dasharray': [2, 2],
+        'line-opacity': 0.85
+      }
+    });
     return style;
   });
   return mapStylePromise;
