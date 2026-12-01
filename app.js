@@ -571,7 +571,7 @@ function mountTripMap(trip) {
   const pts = [];
   state.items.filter(i => i.kind === 'stay' && i.lat != null).forEach(s => {
     pts.push([s.lat, s.lng]);
-    L.marker([s.lat, s.lng], { icon: pinIcon('#1E2B24', 'stay', true) }).addTo(map)
+    L.marker([s.lat, s.lng], { icon: pinIcon('#0E2E54', 'stay', true) }).addTo(map)
       .bindPopup(popupHtml(s.title, t('stay') + (s.date ? ' · ' + fmtDate(s.date) : ''), s.notes, mapsUrl(s.lat, s.lng), `data-action="edit-item" data-id="${esc(s.id)}"`));
   });
   filteredPlaces().filter(p => p.lat != null).forEach(p => {
