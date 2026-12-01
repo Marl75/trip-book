@@ -497,7 +497,8 @@ function renderEssentials() {
     const ic = kind === 'transfer' ? 'car' : kind;
     // Les vols « proposition » (pas encore réservés) ont leur propre section, juste après les vols réservés
     return section(ic, t(KIND_SECTION[kind]), all.filter(i => !isOption(i)))
-      + (kind === 'flight' ? section(ic, t('flightOptions'), all.filter(isOption), 'is-options') : '');
+      + (kind === 'flight' ? section(ic, t('flightOptions'), all.filter(isOption), 'is-options') : '')
+      + (kind === 'stay' ? section(ic, t('stayOptions'), all.filter(isOption), 'is-options') : '');
   }).join('');
 }
 
@@ -544,8 +545,9 @@ function itemCard(item) {
   if (item.kind === 'stay') {
     const n = Logic.nightsBetween(item.date, item.endDate);
     return `<article class="card" ${open} tabindex="0">
-      <div class="card-kicker">${esc(fmtDate(item.date))}${item.endDate ? ' → ' + esc(fmtDate(item.endDate)) : ''}${n ? ' · ' + esc(nightsLabel(n)) : ''}</div>
+      <div class="card-kicker">${esc(fmtDate(item.date))}${item.endDate ? ' → ' + esc(fmtDate(item.endDate)) : ''}${n ? ' · ' + esc(nightsLabel(n)) : ''}${item.status === 'option' ? `<span class="tag-option">${esc(t('option'))}</span>` : ''}</div>
       <h3 class="card-title">${esc(item.title)}</h3>
+      ${item.price ? `<div class="price-row">${esc(item.price)}</div>` : ''}
       ${item.address ? `<div class="card-meta">${esc(item.address)}</div>` : ''}
       ${item.time ? `<div class="card-meta">${esc(t('checkInTime'))} ${esc(item.time)}</div>` : ''}
       ${refRow(item.ref)}${notesHtml(item.notes)}${linkRow(item)}</article>`;
@@ -1196,6 +1198,8 @@ function itemFields(kind) {
     { name: 'notes', label: t('notesField'), type: 'textarea' },
   ];
   if (kind === 'stay') return [
+    { name: 'status', label: t('status'), type: 'select', options: [['booked', t('booked')], ['option', t('option')]], half: true },
+    { name: 'price', label: t('price'), ph: '200 SGD / nuit', half: true },
     { name: 'title', label: t('hotelName'), required: true },
     { name: 'address', label: t('address') },
     { name: 'date', label: t('checkIn'), type: 'date', half: true },
