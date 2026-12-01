@@ -1,6 +1,6 @@
 // Données d'exemple pour ?demo (rien n'est enregistré).
 function demoCover() {
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 400"><rect width="800" height="400" fill="#F6C28B"/><rect y="150" width="800" height="90" fill="#F8D2A4"/><circle cx="610" cy="120" r="56" fill="#FCE3B0"/><polygon points="190,400 190,250 240,250 240,190 280,190 320,90 360,190 400,190 400,250 450,250 450,400" fill="#3A2A20"/><polygon points="500,400 500,300 530,300 555,230 580,300 610,300 610,400" fill="#4A3628"/><rect y="340" width="800" height="60" fill="#2F6B4F"/></svg>`;
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 400"><rect width="800" height="400" fill="#F6C28B"/><rect y="150" width="800" height="90" fill="#F8D2A4"/><circle cx="610" cy="120" r="56" fill="#FCE3B0"/><polygon points="190,400 190,250 240,250 240,190 280,190 320,90 360,190 400,190 400,250 450,250 450,400" fill="#3A2A20"/><polygon points="500,400 500,300 530,300 555,230 580,300 610,300 610,400" fill="#4A3628"/><rect y="340" width="800" height="60" fill="#1D5FA8"/></svg>`;
   return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
 }
 
