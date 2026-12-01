@@ -245,7 +245,7 @@ const state = {
   items: [], places: [], unsubs: [],
   cat: 'all', area: 'all', fav: 'all',
   sort: (() => { try { return localStorage.getItem('tripbook-sort') === 'rating' ? 'rating' : 'name'; } catch { return 'name'; } })(),
-  openFlights: new Set(), airline: 'all',
+  openFlights: new Set(), airline: 'all', stayArea: 'all',
   ess: (() => { try { const v = localStorage.getItem('tripbook-ess'); return ['flight', 'stay', 'transfer', 'note'].includes(v) ? v : 'flight'; } catch { return 'flight'; } })(),
   map: null, mapView: null,
 };
@@ -265,7 +265,7 @@ function onRoute() {
   if (r.tripId !== state.tripId) {
     state.unsubs.forEach(u => u());
     state.unsubs = [];
-    state.items = []; state.places = []; state.cat = 'all'; state.area = 'all'; state.fav = 'all'; state.airline = 'all'; state.mapView = null; state.mapTouched = false;
+    state.items = []; state.places = []; state.cat = 'all'; state.area = 'all'; state.fav = 'all'; state.airline = 'all'; state.stayArea = 'all'; state.mapView = null; state.mapTouched = false;
     state.tripId = r.tripId;
     if (r.tripId) {
       state.unsubs.push(Store.watchSub(r.tripId, 'items', list => { state.items = list; render(); }, fail));
@@ -507,6 +507,19 @@ function renderEssentials() {
     body = `<div class="empty small"><p>${esc(t('emptyKind.' + kind))}</p><button class="btn primary" data-action="new-item" data-kind="${kind}">${icon('plus', 18)} ${esc(t('addKind.' + kind))}</button></div>`;
   } else {
     // Réservés d'abord, puis les propositions (vols et hébergements)
+    if (kind === 'stay') {
+      // Hôtels rangés par île / ville (dans l'ordre du voyage), réservés avant propositions
+      const stays = all.filter(i => state.stayArea === 'all' || stayArea(i) === state.stayArea);
+      const groups = new Map();
+      for (const i of stays) { const a = stayArea(i) || t('otherArea'); if (!groups.has(a)) groups.set(a, []); groups.get(a).push(i); }
+      const firstDate = list => list.map(i => i.date || '9999').sort()[0];
+      const ordered = [...groups.entries()].sort((x, y) => firstDate(x[1]).localeCompare(firstDate(y[1])) || x[0].localeCompare(y[0]));
+      return tabs + filterBar(['stayArea']) + ordered.map(([area, list]) => {
+        const sorted = [...list.filter(i => !isOption(i)), ...list.filter(isOption)];
+        const booked = list.filter(i => !isOption(i)).length;
+        return `<section class="section"><h2 class="section-title">${icon('pin', 18)} ${esc(area)} <span class="count">${list.length}</span>${booked ? `<span class="booked-badge">${icon('check', 14)} ${esc(t('bookedN', { n: booked }))}</span>` : ''}</h2>${sorted.map(i => isOption(i) ? `<div class="is-options">${itemCard(i)}</div>` : itemCard(i)).join('')}</section>`;
+      }).join('');
+    }
     body = (kind === 'flight' ? filterBar(['airline']) : '')
       + section(ic, t(KIND_SECTION[kind]), all.filter(i => !isOption(i)))
       + (kind === 'flight' ? section(ic, t('flightOptions'), all.filter(isOption), 'is-options') : '')
@@ -628,6 +641,14 @@ function catChips() {
 // ---------- Filtres : une ligne de pastilles, chacune ouvre ses options ----------
 const placeCat = p => p.category || 'other';
 // Lieux qui passent tous les filtres sauf celui qu'on est en train de choisir (pour les compteurs)
+function knownAreas() {
+  return [...new Set([...state.places.map(p => (p.area || '').trim()), ...state.items.map(i => (i.area || '').trim())].filter(Boolean))];
+}
+function stayArea(i) {
+  if ((i.area || '').trim()) return i.area.trim();
+  const addr = (i.address || '').toLowerCase();
+  return knownAreas().find(a => addr.includes(a.toLowerCase())) || '';
+}
 function placesMatching(except) {
   return state.places.filter(p => (except === 'area' || inArea(p)) && (except === 'fav' || inFav(p))
     && (except === 'cat' || state.cat === 'all' || placeCat(p) === state.cat));
@@ -639,6 +660,11 @@ function filterOptions(dim) {
     return [{ v: 'all', label: t('allAirlines'), n: flights.length }, ...names.map(a => ({ v: a, label: a, n: flights.filter(i => (i.airline || '').trim() === a).length }))];
   }
   if (dim === 'sort') return [{ v: 'name', label: t('sortName') }, { v: 'rating', label: '★ ' + t('sortRating') }];
+  if (dim === 'stayArea') {
+    const stays = state.items.filter(i => i.kind === 'stay');
+    const areas = [...new Set(stays.map(stayArea).filter(Boolean))].sort((a, b) => a.localeCompare(b));
+    return [{ v: 'all', label: t('allAreas'), n: stays.length }, ...areas.map(a => ({ v: a, label: a, n: stays.filter(i => stayArea(i) === a).length }))];
+  }
   const base = placesMatching(dim);
   if (dim === 'area') {
     const areas = [...new Set(state.places.map(p => (p.area || '').trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b));
@@ -663,6 +689,7 @@ const FILTER_META = {
   fav: { icon: 'heart', title: () => t('favorites') },
   sort: { icon: 'activity', title: () => t('sortBy') },
   airline: { icon: 'flight', title: () => t('airline') },
+  stayArea: { icon: 'pin', title: () => t('cityFilter') },
 };
 function filterPill(dim) {
   const cur = state[dim];
@@ -1222,7 +1249,8 @@ function itemFields(kind) {
     { name: 'status', label: t('status'), type: 'select', options: [['booked', t('booked')], ['option', t('option')]], half: true },
     { name: 'price', label: t('price'), ph: '200 SGD / nuit', half: true },
     { name: 'title', label: t('hotelName'), required: true },
-    { name: 'address', label: t('address') },
+    { name: 'area', label: t('island'), ph: 'Koh Phangan', list: 'areas-list', half: true },
+    { name: 'address', label: t('address'), half: true },
     { name: 'date', label: t('checkIn'), type: 'date', half: true },
     { name: 'endDate', label: t('checkOut'), type: 'date', half: true },
     { name: 'time', label: t('checkInTime'), type: 'time', half: true },
@@ -1256,6 +1284,7 @@ function openItemForm(kind, item) {
     title: item ? t(kind) : `${t('add')} · ${t(kind)}`,
     fields: itemFields(kind), values: item || {},
     withLocation: kind === 'stay', withPhoto: kind === 'stay',
+    datalist: kind === 'stay' ? { id: 'areas-list', options: knownAreas().sort() } : null,
     onSave: data => {
       // Une photo changée à la main remplace la galerie
       if (kind === 'stay' && data.photo !== ((item && item.photos && item.photos[0]) || (item && item.photo) || '')) data.photos = data.photo ? [data.photo] : [];
