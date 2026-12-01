@@ -1,12 +1,15 @@
 // Fichiers de l'appli : réseau d'abord (une mise en ligne arrive au prochain chargement), cache si hors connexion.
 // Bibliothèques, polices et tuiles : cache d'abord. Changer CACHE_NAME seulement si la liste ci-dessous change.
-const CACHE_NAME = 'trip-book-v1';
+const CACHE_NAME = 'trip-book-v2';
 const STATIC_ASSETS = [
   './', './index.html', './style.css', './logic.js', './i18n.js', './demo.js', './app.js', './manifest.json',
   './icons/icon.svg', './icons/icon-192.png',
   'https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap',
   'https://unpkg.com/leaflet@1.9.4/dist/leaflet.css',
-  'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js'
+  'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js',
+  'https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css',
+  'https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js',
+  'https://unpkg.com/@maplibre/maplibre-gl-leaflet@0.1.3/leaflet-maplibre-gl.js'
 ];
 
 self.addEventListener('install', event => {

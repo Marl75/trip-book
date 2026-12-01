@@ -370,3 +370,6 @@ select.input { appearance: none; background-image: url("data:image/svg+xml,%3Csv
 }
 
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+
+/* Mentions du fond de carte plus discrètes */
+.leaflet-control-attribution { font-size: 10px; line-height: 1.4; }

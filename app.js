@@ -17,9 +17,34 @@ const FIREBASE_CONFIG = {
 const DEMO = new URLSearchParams(location.search).has('demo');
 const NOMINATIM = 'https://nominatim.openstreetmap.org';
 const COMMONS = 'https://commons.wikimedia.org/w/api.php';
-// Les tuiles CARTO demandent désormais une clé : on utilise celles d'OpenStreetMap.
+// Fond de carte : OpenFreeMap (vectoriel, gratuit, sans clé), noms des lieux en anglais.
+// Si MapLibre ou WebGL n'est pas disponible, repli sur les tuiles OpenStreetMap.
+const MAP_STYLE_URL = 'https://tiles.openfreemap.org/styles/liberty';
+const MAP_ATTR = '<a href="https://openfreemap.org" target="_blank" rel="noopener">OpenFreeMap</a> &copy; <a href="https://www.openmaptiles.org/" target="_blank" rel="noopener">OpenMapTiles</a> &copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>';
 const TILES = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
 const TILES_ATTR = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>';
+const LABEL_EN = ['coalesce', ['get', 'name:en'], ['get', 'name_en'], ['get', 'name:latin'], ['get', 'name']];
+
+let mapStylePromise = null;
+function englishMapStyle() {
+  mapStylePromise ||= fetch(MAP_STYLE_URL).then(r => r.json()).then(style => {
+    for (const layer of style.layers) {
+      const tf = layer.layout && layer.layout['text-field'];
+      if (tf && JSON.stringify(tf).includes('name')) layer.layout['text-field'] = LABEL_EN;
+    }
+    return style;
+  });
+  return mapStylePromise;
+}
+
+function addBaseLayer(map) {
+  const fallback = () => { if (map._mapPane) L.tileLayer(TILES, { attribution: TILES_ATTR, maxZoom: 19 }).addTo(map); };
+  if (typeof L.maplibreGL !== 'function' || typeof maplibregl === 'undefined') return fallback();
+  englishMapStyle().then(style => {
+    if (!map._mapPane) return;
+    try { L.maplibreGL({ style, attribution: MAP_ATTR }).addTo(map); } catch { fallback(); }
+  }).catch(() => { mapStylePromise = null; fallback(); });
+}
 const MAX_MEMBERS = 10;
 
 const CATEGORIES = ['food', 'cafe', 'beach', 'temple', 'nature', 'activity', 'market', 'other'];
@@ -541,7 +566,7 @@ function mountTripMap(trip) {
   if (!el || typeof L === 'undefined') return;
   const map = L.map(el, { zoomControl: false, tap: true });
   L.control.zoom({ position: 'bottomright' }).addTo(map);
-  L.tileLayer(TILES, { attribution: TILES_ATTR, maxZoom: 19 }).addTo(map);
+  addBaseLayer(map);
   state.map = map;
   const pts = [];
   state.items.filter(i => i.kind === 'stay' && i.lat != null).forEach(s => {
@@ -701,7 +726,7 @@ function mountLocationPicker(sheet, loc, form) {
   if (typeof L !== 'undefined') {
     const c = loc.lat != null ? { lat: loc.lat, lng: loc.lng, zoom: 15 } : guessCenter();
     map = L.map($('[data-loc-map]', sheet), { zoomControl: false, zoomAnimation: false, fadeAnimation: false, markerZoomAnimation: false }).setView([c.lat, c.lng], c.zoom);
-    L.tileLayer(TILES, { attribution: TILES_ATTR, maxZoom: 19 }).addTo(map);
+    addBaseLayer(map);
     map.on('click', e => setLoc(e.latlng.lat, e.latlng.lng, map.getZoom()));
     if (loc.lat != null) setLoc(loc.lat, loc.lng, 15);
     setTimeout(() => { if (map._mapPane) map.invalidateSize(); }, 300);
