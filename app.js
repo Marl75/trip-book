@@ -504,10 +504,11 @@ function itemCard(item) {
     const meta = [item.airline && item.number ? `${item.airline} · ${item.number}` : (item.airline || item.number),
       item.terminal && `${t('terminal')} ${item.terminal}`, item.seat && `${t('seat')} ${item.seat}`, item.baggage].filter(Boolean);
     return `<article class="card" ${open} tabindex="0">
-      <div class="card-kicker">${esc(fmtDate(item.date) || '')}${item.status === 'option' ? `<span class="tag-option">${esc(t('option'))}</span>` : ''}${item.price ? `<span class="price">${esc(item.price)}</span>` : ''}</div>
+      <div class="card-kicker">${esc(fmtDate(item.date) || '')}${item.status === 'option' ? `<span class="tag-option">${esc(t('option'))}</span>` : ''}</div>
       <div class="route"><span class="route-end">${esc(item.from || '—')}</span><span class="route-line">${icon('flight', 16)}</span><span class="route-end right">${esc(item.to || '—')}</span></div>
       ${item.time || item.arrTime ? `<div class="route-times"><span>${esc(item.time || '')}</span><span>${esc(item.arrTime || '')}${plus ? ` <sup>+${plus}</sup>` : ''}</span></div>` : ''}
       ${meta.length ? `<div class="card-meta">${meta.map(esc).join(' · ')}</div>` : ''}
+      ${item.price ? `<div class="price-row">${esc(item.price)}</div>` : ''}
       ${refRow(item.ref)}${notesHtml(item.notes)}</article>`;
   }
   if (item.kind === 'stay') {
