@@ -244,6 +244,8 @@ const state = {
   tripId: null, tab: 'essentials',
   items: [], places: [], unsubs: [],
   cat: 'all', area: 'all', fav: 'all',
+  sort: (() => { try { return localStorage.getItem('tripbook-sort') === 'rating' ? 'rating' : 'name'; } catch { return 'name'; } })(),
+  openFlights: new Set(), airline: 'all',
   map: null, mapView: null,
 };
 
@@ -262,7 +264,7 @@ function onRoute() {
   if (r.tripId !== state.tripId) {
     state.unsubs.forEach(u => u());
     state.unsubs = [];
-    state.items = []; state.places = []; state.cat = 'all'; state.area = 'all'; state.fav = 'all'; state.mapView = null; state.mapTouched = false;
+    state.items = []; state.places = []; state.cat = 'all'; state.area = 'all'; state.fav = 'all'; state.airline = 'all'; state.mapView = null; state.mapTouched = false;
     state.tripId = r.tripId;
     if (r.tripId) {
       state.unsubs.push(Store.watchSub(r.tripId, 'items', list => { state.items = list; render(); }, fail));
@@ -482,8 +484,16 @@ function renderEssentials() {
   const section = (ic, title, list, cls = '') => list.length
     ? `<section class="section ${cls}"><h2 class="section-title">${icon(ic, 18)} ${esc(title)} <span class="count">${list.length}</span></h2>${list.map(itemCard).join('')}</section>` : '';
   const isOption = i => i.status === 'option';
-  return KINDS.map(kind => {
-    const all = Logic.sortItems(state.items.filter(i => i.kind === kind));
+  // Filtre par compagnie (vols uniquement), affiché dès qu'il y a au moins deux compagnies
+  const airlines = [...new Set(state.items.filter(i => i.kind === 'flight' && i.airline).map(i => i.airline.trim()))].sort((a, b) => a.localeCompare(b));
+  if (state.airline !== 'all' && !airlines.includes(state.airline)) state.airline = 'all';
+  const airlineChips = airlines.length >= 2 ? `<div class="chips" role="group" aria-label="${esc(t('airline'))}">
+    <button class="chip ${state.airline === 'all' ? 'on' : ''}" data-action="airline" data-airline="all">${icon('flight', 16)} ${esc(t('allAirlines'))}</button>
+    ${airlines.map(a => `<button class="chip ${state.airline === a ? 'on' : ''}" data-action="airline" data-airline="${esc(a)}">${esc(a)}</button>`).join('')}
+  </div>` : '';
+  const byAirline = i => i.kind !== 'flight' || state.airline === 'all' || (i.airline || '').trim() === state.airline;
+  return airlineChips + KINDS.map(kind => {
+    const all = Logic.sortItems(state.items.filter(i => i.kind === kind && byAirline(i)));
     const ic = kind === 'transfer' ? 'car' : kind;
     // Les vols « proposition » (pas encore réservés) ont leur propre section, juste après les vols réservés
     return section(ic, t(KIND_SECTION[kind]), all.filter(i => !isOption(i)))
@@ -511,16 +521,25 @@ function dayDiff(a, b) {
 function itemCard(item) {
   const open = `data-action="edit-item" data-id="${esc(item.id)}"`;
   if (item.kind === 'flight') {
+    // Vol : l'essentiel d'abord (trajet, horaires, compagnie, prix) ; le reste se déplie
     const plus = dayDiff(item.date, item.arrDate);
-    const meta = [item.airline && item.number ? `${item.airline} · ${item.number}` : (item.airline || item.number),
-      item.terminal && `${t('terminal')} ${item.terminal}`, item.seat && `${t('seat')} ${item.seat}`, item.baggage].filter(Boolean);
-    return `<article class="card" ${open} tabindex="0">
+    const opened = state.openFlights.has(item.id);
+    const extra = [item.number, item.terminal && `${t('terminal')} ${item.terminal}`, item.seat && `${t('seat')} ${item.seat}`, item.baggage].filter(Boolean);
+    const site = safeUrl(item.link);
+    const details = opened ? `<div class="flight-details">
+        ${extra.length ? `<div class="card-meta">${extra.map(esc).join(' · ')}</div>` : ''}
+        ${refRow(item.ref)}${notesHtml(item.notes)}
+        <div class="link-row">
+          ${site ? `<a class="pill-link" href="${esc(site)}" target="_blank" rel="noopener">${icon('link', 16)} ${esc(t('bookOn', { airline: item.airline || t('airline') }))}</a>` : ''}
+          <button class="pill-link" data-action="edit-item" data-id="${esc(item.id)}">${icon('edit', 16)} ${esc(t('edit'))}</button>
+        </div></div>` : '';
+    return `<article class="card flight-card ${opened ? 'is-open' : ''}" data-action="toggle-flight" data-id="${esc(item.id)}" tabindex="0" aria-expanded="${opened}">
       <div class="card-kicker">${esc(fmtDate(item.date) || '')}${item.status === 'option' ? `<span class="tag-option">${esc(t('option'))}</span>` : ''}</div>
       <div class="route"><span class="route-end">${esc(item.from || '—')}</span><span class="route-line">${icon('flight', 16)}</span><span class="route-end right">${esc(item.to || '—')}</span></div>
       ${item.time || item.arrTime ? `<div class="route-times"><span>${esc(item.time || '')}</span><span>${esc(item.arrTime || '')}${plus ? ` <sup>+${plus}</sup>` : ''}</span></div>` : ''}
-      ${meta.length ? `<div class="card-meta">${meta.map(esc).join(' · ')}</div>` : ''}
-      ${item.price ? `<div class="price-row">${esc(item.price)}</div>` : ''}
-      ${refRow(item.ref)}${notesHtml(item.notes)}</article>`;
+      <div class="flight-sum"><span class="card-meta">${esc(item.airline || '')}</span>${item.price ? `<span class="price-row">${esc(item.price)}</span>` : ''}</div>
+      ${details}
+      <div class="details-toggle">${esc(opened ? t('hideDetails') : t('details'))} ${icon('back', 14)}</div></article>`;
   }
   if (item.kind === 'stay') {
     const n = Logic.nightsBetween(item.date, item.endDate);
@@ -596,7 +615,15 @@ const filteredPlaces = () => state.places.filter(p => inArea(p) && inFav(p) && (
 function renderPlaces() {
   if (!state.places.length) return `<div class="empty small"><p>${esc(t('emptyPlaces'))}</p></div>`;
   const groups = Logic.groupByArea(filteredPlaces(), t('otherArea'));
-  return catChips() + groups.map(g => `
+  // Tri par note : meilleure note d'abord, puis le plus d'avis ; les lieux sans note à la fin
+  if (state.sort === 'rating') groups.forEach(g => g.list.sort((a, b) =>
+    (b.rating ?? -1) - (a.rating ?? -1) || (b.ratingCount || 0) - (a.ratingCount || 0) || (a.name || '').localeCompare(b.name || '')));
+  const sortBar = state.places.some(p => typeof p.rating === 'number') ? `<div class="sort-bar" role="group" aria-label="${esc(t('sortBy'))}">
+    <span>${esc(t('sortBy'))}</span>
+    <button class="seg ${state.sort === 'name' ? 'on' : ''}" data-action="sort" data-sort="name" aria-pressed="${state.sort === 'name'}">${esc(t('sortName'))}</button>
+    <button class="seg ${state.sort === 'rating' ? 'on' : ''}" data-action="sort" data-sort="rating" aria-pressed="${state.sort === 'rating'}">★ ${esc(t('sortRating'))}</button>
+  </div>` : '';
+  return catChips() + sortBar + groups.map(g => `
     <section class="section"><h2 class="section-title">${icon('pin', 18)} ${esc(g.area)} <span class="count">${g.list.length}</span></h2>
       <div class="place-list">${g.list.map(placeCard).join('')}</div></section>`).join('');
 }
@@ -1092,6 +1119,7 @@ function itemFields(kind) {
     { name: 'terminal', label: t('terminal'), half: true },
     { name: 'seat', label: t('seat'), half: true },
     { name: 'baggage', label: t('baggage'), half: true },
+    { name: 'link', label: t('airlineLink'), type: 'url', ph: t('linkPh') },
     { name: 'notes', label: t('notesField'), type: 'textarea' },
   ];
   if (kind === 'stay') return [
@@ -1205,6 +1233,9 @@ document.addEventListener('click', e => {
       break;
     }
     case 'cat': state.cat = el.dataset.cat; render(); break;
+    case 'airline': state.airline = el.dataset.airline; render(); break;
+    case 'sort': state.sort = el.dataset.sort; try { localStorage.setItem('tripbook-sort', state.sort); } catch {} render(); break;
+    case 'toggle-flight': { const id = el.dataset.id; state.openFlights.has(id) ? state.openFlights.delete(id) : state.openFlights.add(id); render(); break; }
     case 'area': {
       state.area = el.dataset.area;
       // Une catégorie absente de cette ville ne doit pas tout masquer
