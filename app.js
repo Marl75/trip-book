@@ -103,12 +103,13 @@ const ICON_PATHS = {
   activity: 'M12 17.75l-6.172 3.245l1.179 -6.873l-5 -4.867l6.9 -1l3.086 -6.253l3.086 6.253l6.9 1l-5 4.867l1.179 6.873z',
   market: 'M6.331 8h11.339a2 2 0 0 1 1.977 2.304l-1.255 8.152a3 3 0 0 1 -2.966 2.544h-6.852a3 3 0 0 1 -2.965 -2.544l-1.255 -8.152a2 2 0 0 1 1.977 -2.304z M9 11v-5a3 3 0 0 1 6 0v5',
 };
+ICON_PATHS.heart = 'M19.5 12.572l-7.5 7.428l-7.5 -7.428a5 5 0 1 1 7.5 -6.566a5 5 0 1 1 7.5 6.572';
 ICON_PATHS.other = ICON_PATHS.pin;
 ICON_PATHS.transfer = ICON_PATHS.car;
 const MODE_ICON = { taxi: 'car', van: 'car', car: 'car', bus: 'bus', train: 'train', ferry: 'ferry', other: 'car' };
 
-function icon(name, size = 20) {
-  return `<svg class="ic" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${ICON_PATHS[name] || ICON_PATHS.pin}"/></svg>`;
+function icon(name, size = 20, filled = false) {
+  return `<svg class="ic" width="${size}" height="${size}" viewBox="0 0 24 24" fill="${filled ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${ICON_PATHS[name] || ICON_PATHS.pin}"/></svg>`;
 }
 
 // ---------- Utilitaires ----------
@@ -191,6 +192,11 @@ function createFirebaseStore() {
     watchSub(tripId, sub, cb, err) { return trips().doc(tripId).collection(sub).onSnapshot(s => cb(snap(s)), err); },
     addSub(tripId, sub, data) { trips().doc(tripId).collection(sub).add({ ...data, createdAt: ts() }).catch(fail); },
     updateSub(tripId, sub, id, data) { trips().doc(tripId).collection(sub).doc(id).update({ ...data, updatedAt: ts() }).catch(fail); },
+    // Favoris : chaque personne ajoute ou retire seulement son propre e-mail, sans écraser ceux des autres
+    setFav(tripId, placeId, email, on) {
+      const FV = firebase.firestore.FieldValue;
+      trips().doc(tripId).collection('places').doc(placeId).update({ favBy: on ? FV.arrayUnion(email) : FV.arrayRemove(email) }).catch(fail);
+    },
     deleteSub(tripId, sub, id) { trips().doc(tripId).collection(sub).doc(id).delete().catch(fail); },
   };
 }
@@ -220,6 +226,11 @@ function createDemoStore() {
     watchSub(tripId, sub, cb) { return on(key(sub, tripId), cb); },
     addSub(tripId, sub, d) { get(key(sub, tripId)).push({ id: uid(), ...d }); emit(key(sub, tripId)); },
     updateSub(tripId, sub, id, d) { Object.assign(get(key(sub, tripId)).find(x => x.id === id), d); emit(key(sub, tripId)); },
+    setFav(tripId, placeId, email, on) {
+      const p = get(key('places', tripId)).find(x => x.id === placeId);
+      const set = new Set(p.favBy || []); on ? set.add(email) : set.delete(email);
+      p.favBy = [...set]; emit(key('places', tripId));
+    },
     deleteSub(tripId, sub, id) { const k = key(sub, tripId); data[sub][tripId] = get(k).filter(x => x.id !== id); emit(k); },
   };
 }
@@ -232,7 +243,7 @@ const state = {
   trips: [], tripsLoaded: false,
   tripId: null, tab: 'essentials',
   items: [], places: [], unsubs: [],
-  cat: 'all', area: 'all',
+  cat: 'all', area: 'all', fav: 'all',
   map: null, mapView: null,
 };
 
@@ -251,7 +262,7 @@ function onRoute() {
   if (r.tripId !== state.tripId) {
     state.unsubs.forEach(u => u());
     state.unsubs = [];
-    state.items = []; state.places = []; state.cat = 'all'; state.area = 'all'; state.mapView = null; state.mapTouched = false;
+    state.items = []; state.places = []; state.cat = 'all'; state.area = 'all'; state.fav = 'all'; state.mapView = null; state.mapTouched = false;
     state.tripId = r.tripId;
     if (r.tripId) {
       state.unsubs.push(Store.watchSub(r.tripId, 'items', list => { state.items = list; render(); }, fail));
@@ -533,6 +544,29 @@ function itemCard(item) {
 // ---------- Onglet Lieux ----------
 // Filtres : ville / endroit (ligne 1) puis catégorie (ligne 2)
 const inArea = p => state.area === 'all' || (p.area || '').trim() === state.area;
+const favsOf = p => p.favBy || [];
+const isMyFav = p => favsOf(p).includes(state.email);
+function inFav(p) {
+  if (state.fav === 'all') return true;
+  if (state.fav === 'me') return isMyFav(p);
+  if (state.fav === 'common') return favsOf(p).length >= 2;
+  return favsOf(p).includes(state.fav);
+}
+// Prénom lisible à partir de l'e-mail : « gabi.martin@… » -> « Gabi »
+function firstName(email) {
+  const n = nameFromEmail(email).split(/[._\-+0-9]/)[0] || nameFromEmail(email);
+  return n.charAt(0).toUpperCase() + n.slice(1);
+}
+function favChips() {
+  if (!state.places.some(p => favsOf(p).length)) return '';
+  const others = ((currentTrip() || {}).memberEmails || []).filter(e => e !== state.email);
+  const chip = (val, label) => `<button class="chip ${state.fav === val ? 'on' : ''}" data-action="fav-filter" data-fav="${esc(val)}">${label}</button>`;
+  return `<div class="chips chips-fav" role="group" aria-label="${esc(t('favorites'))}">
+    ${chip('me', `${icon('heart', 16, true)} ${esc(t('myFavs'))}`)}
+    ${others.map(e => chip(e, `${icon('heart', 16, true)} ${esc(t(/^[aeiouyhéèêâî]/i.test(firstName(e)) ? 'favsOfV' : 'favsOf', { name: firstName(e) }))}`)).join('')}
+    ${others.length ? chip('common', esc(t('favsCommon'))) : ''}
+  </div>`;
+}
 function areaChips() {
   const areas = [...new Set(state.places.map(p => (p.area || '').trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b));
   if (areas.length < 2) return '';
@@ -543,13 +577,13 @@ function areaChips() {
 }
 function catChips() {
   const present = CATEGORIES.filter(c => state.places.some(p => inArea(p) && (p.category || 'other') === c));
-  if (present.length < 2 && state.cat === 'all') return areaChips();
-  return areaChips() + `<div class="chips" role="group" aria-label="${esc(t('category'))}">
+  if (present.length < 2 && state.cat === 'all') return areaChips() + favChips();
+  return areaChips() + favChips() + `<div class="chips" role="group" aria-label="${esc(t('category'))}">
     <button class="chip ${state.cat === 'all' ? 'on' : ''}" data-action="cat" data-cat="all">${esc(t('all'))}</button>
     ${present.map(c => `<button class="chip ${state.cat === c ? 'on' : ''}" data-action="cat" data-cat="${c}"><span class="dot" style="background:${CAT_COLORS[c]}"></span>${esc(t('cats.' + c))}</button>`).join('')}
   </div>`;
 }
-const filteredPlaces = () => state.places.filter(p => inArea(p) && (state.cat === 'all' || (p.category || 'other') === state.cat));
+const filteredPlaces = () => state.places.filter(p => inArea(p) && inFav(p) && (state.cat === 'all' || (p.category || 'other') === state.cat));
 
 function renderPlaces() {
   if (!state.places.length) return `<div class="empty small"><p>${esc(t('emptyPlaces'))}</p></div>`;
@@ -562,14 +596,17 @@ function renderPlaces() {
 function placeCard(p) {
   const c = p.category || 'other';
   const img = safeImg(p.photo);
-  return `<article class="place ${p.done ? 'is-done' : ''}" data-action="edit-place" data-id="${esc(p.id)}" tabindex="0">
+  const mine = isMyFav(p);
+  const others = favsOf(p).filter(e => e !== state.email);
+  return `<article class="place" data-action="edit-place" data-id="${esc(p.id)}" tabindex="0">
     ${img ? `<img class="place-img" src="${esc(img)}" alt="" loading="lazy">` : `<div class="place-img place-img-empty">${icon(c, 24)}</div>`}
     <div class="place-body">
       <div class="place-cat"><span class="dot" style="background:${CAT_COLORS[c]}"></span>${esc(t('cats.' + c))}</div>
       <h3 class="place-name">${esc(p.name)}</h3>
       ${p.notes ? `<p class="place-notes">${esc(p.notes)}</p>` : ''}
       <div class="place-actions">
-        <button class="mini-btn ${p.done ? 'on' : ''}" data-action="toggle-done" data-id="${esc(p.id)}" aria-pressed="${!!p.done}">${icon('check', 16)} ${esc(p.done ? t('done') : t('toDo'))}</button>
+        <button class="mini-btn fav-btn ${mine ? 'on' : ''}" data-action="toggle-fav" data-id="${esc(p.id)}" aria-pressed="${mine}" aria-label="${esc(mine ? t('removeFav') : t('addFav'))}">${icon('heart', 16, mine)} ${esc(t('favorite'))}</button>
+        ${others.length ? `<span class="fav-others" title="${esc(others.join(', '))}">${icon('heart', 14, true)} ${esc(others.map(firstName).join(', '))}</span>` : ''}
         ${p.lat != null ? `<a class="mini-btn" href="${esc(mapsUrl(p.lat, p.lng))}" target="_blank" rel="noopener">${icon('pin', 16)} Maps</a>` : ''}
         ${safeUrl(p.link) ? `<a class="mini-btn" href="${esc(safeUrl(p.link))}" target="_blank" rel="noopener">${icon('link', 16)}</a>` : ''}
       </div>
@@ -582,10 +619,10 @@ function renderMapTab() {
   return catChips() + `<div id="trip-map" class="trip-map"></div>${has ? '' : `<p class="map-empty">${esc(t('mapEmpty'))}</p>`}`;
 }
 
-function pinIcon(color, ic, square) {
+function pinIcon(color, ic, square, fav) {
   return L.divIcon({
     className: 'pin-wrap',
-    html: `<div class="pin ${square ? 'square' : ''}" style="background:${color}">${icon(ic, 15)}</div>`,
+    html: `<div class="pin ${square ? 'square' : ''}" style="background:${color}">${icon(ic, 15)}${fav ? `<span class="pin-fav">${icon('heart', 10, true)}</span>` : ''}</div>`,
     iconSize: [30, 30], iconAnchor: [15, 15], popupAnchor: [0, -14]
   });
 }
@@ -606,8 +643,9 @@ function mountTripMap(trip) {
   filteredPlaces().filter(p => p.lat != null).forEach(p => {
     const c = p.category || 'other';
     pts.push([p.lat, p.lng]);
-    L.marker([p.lat, p.lng], { icon: pinIcon(p.done ? '#9AA39E' : CAT_COLORS[c], c) }).addTo(map)
-      .bindPopup(popupHtml(p.name, [t('cats.' + c), p.area].filter(Boolean).join(' · '), p.notes, mapsUrl(p.lat, p.lng), `data-action="edit-place" data-id="${esc(p.id)}"`));
+    const favLine = favsOf(p).length ? '♥ ' + favsOf(p).map(e => e === state.email ? t('you') : firstName(e)).join(', ') : '';
+    L.marker([p.lat, p.lng], { icon: pinIcon(CAT_COLORS[c], c, false, isMyFav(p)) }).addTo(map)
+      .bindPopup(popupHtml(p.name, [t('cats.' + c), p.area, favLine].filter(Boolean).join(' · '), p.notes, mapsUrl(p.lat, p.lng), `data-action="edit-place" data-id="${esc(p.id)}"`));
   });
   if (state.mapView) map.setView(state.mapView.center, state.mapView.zoom);
   else if (pts.length) {
@@ -1108,7 +1146,7 @@ function openPlaceForm(place, at) {
     datalist: { id: 'areas-list', options: areas },
     values: place || { ...(at || {}), category: state.cat !== 'all' ? state.cat : 'other', area: state.area !== 'all' ? state.area : '' },
     withLocation: true, withPhoto: true,
-    onSave: data => place ? Store.updateSub(trip.id, 'places', place.id, data) : Store.addSub(trip.id, 'places', { ...data, done: false }),
+    onSave: data => place ? Store.updateSub(trip.id, 'places', place.id, data) : Store.addSub(trip.id, 'places', { ...data, done: false, favBy: [] }),
     onDelete: place ? () => Store.deleteSub(trip.id, 'places', place.id) : null
   });
 }
@@ -1146,6 +1184,12 @@ document.addEventListener('click', e => {
     case 'add-place': openPlaceForm(); break;
     case 'add-place-at': if (state.map) state.map.closePopup(); openPlaceForm(null, { lat: +el.dataset.lat, lng: +el.dataset.lng }); break;
     case 'edit-place': { const p = state.places.find(x => x.id === el.dataset.id); if (p) openPlaceForm(p); break; }
+    case 'toggle-fav': {
+      const p = state.places.find(x => x.id === el.dataset.id);
+      if (p && trip) Store.setFav(trip.id, p.id, state.email, !isMyFav(p));
+      break;
+    }
+    case 'fav-filter': state.fav = state.fav === el.dataset.fav ? 'all' : el.dataset.fav; state.mapTouched = false; state.mapView = null; render(); break;
     case 'toggle-done': {
       const p = state.places.find(x => x.id === el.dataset.id);
       if (p && trip) Store.updateSub(trip.id, 'places', p.id, { done: !p.done });

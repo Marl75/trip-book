@@ -1,7 +1,7 @@
 // Fichiers de l'appli : réseau d'abord, en revalidant toujours auprès du serveur (pas de copie HTTP périmée),
 // cache si hors connexion. index.html charge style.css?v=… et app.js?v=… : tools/bump-version.sh change ce numéro.
 // Bibliothèques, polices et tuiles : cache d'abord. Changer CACHE_NAME seulement si la liste ci-dessous change.
-const CACHE_NAME = 'trip-book-v4';
+const CACHE_NAME = 'trip-book-v5';
 const STATIC_ASSETS = [
   './', './index.html', './manifest.json',
   './icons/icon.svg', './icons/icon-192.png',
@@ -37,7 +37,9 @@ self.addEventListener('fetch', event => {
 
   if (url.origin === self.location.origin) {
     event.respondWith(
-      fetch(new Request(req.url, { cache: 'no-cache', credentials: 'same-origin' })).then(res => {
+      // Les pages passent par un paramètre unique : le CDN de GitHub Pages garde sinon l'ancienne page jusqu'à 10 min
+      fetch(new Request(req.mode === 'navigate' ? req.url.split('#')[0] + (url.search ? '&' : '?') + '_sw=' + Date.now() : req.url,
+        { cache: 'no-cache', credentials: 'same-origin' })).then(res => {
         if (res.ok) { const copy = res.clone(); caches.open(CACHE_NAME).then(c => c.put(req, copy)); }
         return res;
       }).catch(() => caches.match(req, { ignoreSearch: req.mode === 'navigate' })

@@ -24,7 +24,7 @@ const I18N = {
     add: 'Ajouter', addWhat: 'Ajouter au voyage', addPlace: 'Ajouter un lieu',
     emptyEssentials: 'Ajoute tes vols, hôtels et transferts : tout sera trié par date.',
     emptyPlaces: 'Note les restos, plages, temples et activités repérés, rangés par endroit.',
-    all: 'Tout', allAreas: 'Partout', toDo: 'À faire', done: 'Fait', markDone: 'Marquer comme fait', markTodo: 'Remettre à faire',
+    all: 'Tout', allAreas: 'Partout', favorite: 'Favori', favorites: 'Favoris', myFavs: 'Mes favoris', favsOf: 'Favoris de {name}', favsOfV: 'Favoris d’{name}', favsCommon: 'En commun', addFav: 'Ajouter aux favoris', removeFav: 'Retirer des favoris', toDo: 'À faire', done: 'Fait', markDone: 'Marquer comme fait', markTodo: 'Remettre à faire',
     otherArea: 'Sans endroit',
     // Formulaires
     save: 'Enregistrer', cancel: 'Annuler', delete: 'Supprimer', close: 'Fermer', edit: 'Modifier',
@@ -91,7 +91,7 @@ const I18N = {
     add: 'Add', addWhat: 'Add to the trip', addPlace: 'Add a place',
     emptyEssentials: 'Add your flights, hotels and transfers: everything is sorted by date.',
     emptyPlaces: 'Keep the restaurants, beaches, temples and activities you spot, grouped by area.',
-    all: 'All', allAreas: 'Everywhere', toDo: 'To do', done: 'Done', markDone: 'Mark as done', markTodo: 'Mark as to do',
+    all: 'All', allAreas: 'Everywhere', favorite: 'Favorite', favorites: 'Favorites', myFavs: 'My favorites', favsOf: '{name}’s favorites', favsOfV: '{name}’s favorites', favsCommon: 'In common', addFav: 'Add to favorites', removeFav: 'Remove from favorites', toDo: 'To do', done: 'Done', markDone: 'Mark as done', markTodo: 'Mark as to do',
     otherArea: 'No area',
     save: 'Save', cancel: 'Cancel', delete: 'Delete', close: 'Close', edit: 'Edit',
     confirmDelete: 'Delete “{name}”?', confirmDeleteTrip: 'Delete the trip “{name}” and everything in it? People you shared it with lose access too.',
