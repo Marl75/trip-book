@@ -232,7 +232,7 @@ const state = {
   trips: [], tripsLoaded: false,
   tripId: null, tab: 'essentials',
   items: [], places: [], unsubs: [],
-  cat: 'all',
+  cat: 'all', area: 'all',
   map: null, mapView: null,
 };
 
@@ -251,7 +251,7 @@ function onRoute() {
   if (r.tripId !== state.tripId) {
     state.unsubs.forEach(u => u());
     state.unsubs = [];
-    state.items = []; state.places = []; state.cat = 'all'; state.mapView = null; state.mapTouched = false;
+    state.items = []; state.places = []; state.cat = 'all'; state.area = 'all'; state.mapView = null; state.mapTouched = false;
     state.tripId = r.tripId;
     if (r.tripId) {
       state.unsubs.push(Store.watchSub(r.tripId, 'items', list => { state.items = list; render(); }, fail));
@@ -468,10 +468,15 @@ function renderTrip(trip) {
 // ---------- Onglet Essentiel ----------
 function renderEssentials() {
   if (!state.items.length) return `<div class="empty small"><p>${esc(t('emptyEssentials'))}</p><div class="kind-row">${KINDS.map(k => `<button class="btn" data-action="new-item" data-kind="${k}">${icon(k === 'transfer' ? 'car' : k, 18)} ${esc(t(k))}</button>`).join('')}</div></div>`;
+  const section = (ic, title, list, cls = '') => list.length
+    ? `<section class="section ${cls}"><h2 class="section-title">${icon(ic, 18)} ${esc(title)} <span class="count">${list.length}</span></h2>${list.map(itemCard).join('')}</section>` : '';
+  const isOption = i => i.status === 'option';
   return KINDS.map(kind => {
-    const list = Logic.sortItems(state.items.filter(i => i.kind === kind));
-    if (!list.length) return '';
-    return `<section class="section"><h2 class="section-title">${icon(kind === 'transfer' ? 'car' : kind, 18)} ${esc(t(KIND_SECTION[kind]))} <span class="count">${list.length}</span></h2>${list.map(itemCard).join('')}</section>`;
+    const all = Logic.sortItems(state.items.filter(i => i.kind === kind));
+    const ic = kind === 'transfer' ? 'car' : kind;
+    // Les vols « proposition » (pas encore réservés) ont leur propre section, juste après les vols réservés
+    return section(ic, t(KIND_SECTION[kind]), all.filter(i => !isOption(i)))
+      + (kind === 'flight' ? section(ic, t('flightOptions'), all.filter(isOption), 'is-options') : '');
   }).join('');
 }
 
@@ -499,7 +504,7 @@ function itemCard(item) {
     const meta = [item.airline && item.number ? `${item.airline} · ${item.number}` : (item.airline || item.number),
       item.terminal && `${t('terminal')} ${item.terminal}`, item.seat && `${t('seat')} ${item.seat}`, item.baggage].filter(Boolean);
     return `<article class="card" ${open} tabindex="0">
-      <div class="card-kicker">${esc(fmtDate(item.date) || '')}</div>
+      <div class="card-kicker">${esc(fmtDate(item.date) || '')}${item.status === 'option' ? `<span class="tag-option">${esc(t('option'))}</span>` : ''}${item.price ? `<span class="price">${esc(item.price)}</span>` : ''}</div>
       <div class="route"><span class="route-end">${esc(item.from || '—')}</span><span class="route-line">${icon('flight', 16)}</span><span class="route-end right">${esc(item.to || '—')}</span></div>
       ${item.time || item.arrTime ? `<div class="route-times"><span>${esc(item.time || '')}</span><span>${esc(item.arrTime || '')}${plus ? ` <sup>+${plus}</sup>` : ''}</span></div>` : ''}
       ${meta.length ? `<div class="card-meta">${meta.map(esc).join(' · ')}</div>` : ''}
@@ -525,15 +530,25 @@ function itemCard(item) {
 }
 
 // ---------- Onglet Lieux ----------
+// Filtres : ville / endroit (ligne 1) puis catégorie (ligne 2)
+const inArea = p => state.area === 'all' || (p.area || '').trim() === state.area;
+function areaChips() {
+  const areas = [...new Set(state.places.map(p => (p.area || '').trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b));
+  if (areas.length < 2) return '';
+  return `<div class="chips chips-area" role="group" aria-label="${esc(t('area'))}">
+    <button class="chip ${state.area === 'all' ? 'on' : ''}" data-action="area" data-area="all">${icon('pin', 16)} ${esc(t('allAreas'))}</button>
+    ${areas.map(a => `<button class="chip ${state.area === a ? 'on' : ''}" data-action="area" data-area="${esc(a)}">${esc(a)}</button>`).join('')}
+  </div>`;
+}
 function catChips() {
-  const present = CATEGORIES.filter(c => state.places.some(p => (p.category || 'other') === c));
-  if (present.length < 2) return '';
-  return `<div class="chips" role="group">
+  const present = CATEGORIES.filter(c => state.places.some(p => inArea(p) && (p.category || 'other') === c));
+  if (present.length < 2 && state.cat === 'all') return areaChips();
+  return areaChips() + `<div class="chips" role="group" aria-label="${esc(t('category'))}">
     <button class="chip ${state.cat === 'all' ? 'on' : ''}" data-action="cat" data-cat="all">${esc(t('all'))}</button>
     ${present.map(c => `<button class="chip ${state.cat === c ? 'on' : ''}" data-action="cat" data-cat="${c}"><span class="dot" style="background:${CAT_COLORS[c]}"></span>${esc(t('cats.' + c))}</button>`).join('')}
   </div>`;
 }
-const filteredPlaces = () => state.places.filter(p => state.cat === 'all' || (p.category || 'other') === state.cat);
+const filteredPlaces = () => state.places.filter(p => inArea(p) && (state.cat === 'all' || (p.category || 'other') === state.cat));
 
 function renderPlaces() {
   if (!state.places.length) return `<div class="empty small"><p>${esc(t('emptyPlaces'))}</p></div>`;
@@ -594,7 +609,10 @@ function mountTripMap(trip) {
       .bindPopup(popupHtml(p.name, [t('cats.' + c), p.area].filter(Boolean).join(' · '), p.notes, mapsUrl(p.lat, p.lng), `data-action="edit-place" data-id="${esc(p.id)}"`));
   });
   if (state.mapView) map.setView(state.mapView.center, state.mapView.zoom);
-  else if (pts.length) map.fitBounds(pts, { padding: [40, 40], maxZoom: 14 });
+  else if (pts.length) {
+    const placePts = filteredPlaces().filter(p => p.lat != null).map(p => [p.lat, p.lng]);
+    map.fitBounds(state.area !== 'all' && placePts.length ? placePts : pts, { padding: [40, 40], maxZoom: 14 });
+  }
   else if (trip.center) map.setView([trip.center.lat, trip.center.lng], 6);
   else map.setView([20, 10], 2);
   map.on('dragstart', () => { state.mapTouched = true; });
@@ -1012,6 +1030,8 @@ function openShare() {
 // ---------- Actions : éléments logistiques ----------
 function itemFields(kind) {
   if (kind === 'flight') return [
+    { name: 'status', label: t('status'), type: 'select', options: [['booked', t('booked')], ['option', t('option')]], half: true },
+    { name: 'price', label: t('price'), ph: '374 SGD', half: true },
     { name: 'from', label: t('from'), ph: t('fromPh'), required: true, half: true },
     { name: 'to', label: t('to'), ph: t('toPh'), required: true, half: true },
     { name: 'date', label: t('depDate'), type: 'date', half: true },
@@ -1085,7 +1105,7 @@ function openPlaceForm(place, at) {
       { name: 'link', label: t('link'), type: 'url', ph: t('linkPh') },
     ],
     datalist: { id: 'areas-list', options: areas },
-    values: place || { ...(at || {}), category: state.cat !== 'all' ? state.cat : 'other' },
+    values: place || { ...(at || {}), category: state.cat !== 'all' ? state.cat : 'other', area: state.area !== 'all' ? state.area : '' },
     withLocation: true, withPhoto: true,
     onSave: data => place ? Store.updateSub(trip.id, 'places', place.id, data) : Store.addSub(trip.id, 'places', { ...data, done: false }),
     onDelete: place ? () => Store.deleteSub(trip.id, 'places', place.id) : null
@@ -1131,6 +1151,13 @@ document.addEventListener('click', e => {
       break;
     }
     case 'cat': state.cat = el.dataset.cat; render(); break;
+    case 'area': {
+      state.area = el.dataset.area;
+      // Une catégorie absente de cette ville ne doit pas tout masquer
+      if (state.cat !== 'all' && !state.places.some(p => inArea(p) && (p.category || 'other') === state.cat)) state.cat = 'all';
+      state.mapTouched = false; state.mapView = null; // recadrer la carte sur la ville
+      render(); break;
+    }
     case 'copy': {
       navigator.clipboard?.writeText(el.dataset.text).then(() => toast(t('copied'))).catch(() => {});
       break;

@@ -377,3 +377,14 @@ select.input { appearance: none; background-image: url("data:image/svg+xml,%3Csv
 
 /* Mentions du fond de carte plus discrètes */
 .leaflet-control-attribution { font-size: 10px; line-height: 1.4; }
+
+/* Filtre par ville : ligne au-dessus des catégories, sélection en bleu */
+.chips + .chips { margin-top: -8px; }
+.chips-area .chip.on { background: var(--green); border-color: var(--green); color: #fff; }
+.chips-area .chip .ic { width: 16px; height: 16px; }
+
+/* Vols proposés (pas encore réservés) */
+.tag-option { margin-left: auto; font-size: 11.5px; font-weight: 700; color: var(--ochre-ink); background: #F6E2B8; padding: 1px 8px; border-radius: 999px; }
+.price { font-size: 12.5px; font-weight: 700; color: var(--green-ink); margin-left: 8px; }
+.tag-option + .price { margin-left: 8px; }
+.is-options .card { background: var(--card); border: 1px dashed var(--route-dash); }
