@@ -193,9 +193,9 @@ function createFirebaseStore() {
     addSub(tripId, sub, data) { trips().doc(tripId).collection(sub).add({ ...data, createdAt: ts() }).catch(fail); },
     updateSub(tripId, sub, id, data) { trips().doc(tripId).collection(sub).doc(id).update({ ...data, updatedAt: ts() }).catch(fail); },
     // Favoris : chaque personne ajoute ou retire seulement son propre e-mail, sans écraser ceux des autres
-    setFav(tripId, placeId, email, on) {
+    setFav(tripId, sub, id, email, on) {
       const FV = firebase.firestore.FieldValue;
-      trips().doc(tripId).collection('places').doc(placeId).update({ favBy: on ? FV.arrayUnion(email) : FV.arrayRemove(email) }).catch(fail);
+      trips().doc(tripId).collection(sub).doc(id).update({ favBy: on ? FV.arrayUnion(email) : FV.arrayRemove(email) }).catch(fail);
     },
     deleteSub(tripId, sub, id) { trips().doc(tripId).collection(sub).doc(id).delete().catch(fail); },
   };
@@ -226,10 +226,10 @@ function createDemoStore() {
     watchSub(tripId, sub, cb) { return on(key(sub, tripId), cb); },
     addSub(tripId, sub, d) { get(key(sub, tripId)).push({ id: uid(), ...d }); emit(key(sub, tripId)); },
     updateSub(tripId, sub, id, d) { Object.assign(get(key(sub, tripId)).find(x => x.id === id), d); emit(key(sub, tripId)); },
-    setFav(tripId, placeId, email, on) {
-      const p = get(key('places', tripId)).find(x => x.id === placeId);
+    setFav(tripId, sub, id, email, on) {
+      const p = get(key(sub, tripId)).find(x => x.id === id);
       const set = new Set(p.favBy || []); on ? set.add(email) : set.delete(email);
-      p.favBy = [...set]; emit(key('places', tripId));
+      p.favBy = [...set]; emit(key(sub, tripId));
     },
     deleteSub(tripId, sub, id) { const k = key(sub, tripId); data[sub][tripId] = get(k).filter(x => x.id !== id); emit(k); },
   };
@@ -246,6 +246,7 @@ const state = {
   cat: 'all', area: 'all', fav: 'all',
   sort: (() => { try { return localStorage.getItem('tripbook-sort') === 'rating' ? 'rating' : 'name'; } catch { return 'name'; } })(),
   openFlights: new Set(), airline: 'all', stayArea: 'all',
+  staySort: (() => { try { return localStorage.getItem('tripbook-staysort') || 'date'; } catch { return 'date'; } })(),
   ess: (() => { try { const v = localStorage.getItem('tripbook-ess'); return ['flight', 'stay', 'transfer', 'note'].includes(v) ? v : 'flight'; } catch { return 'flight'; } })(),
   map: null, mapView: null,
 };
@@ -514,8 +515,16 @@ function renderEssentials() {
       for (const i of stays) { const a = stayArea(i) || t('otherArea'); if (!groups.has(a)) groups.set(a, []); groups.get(a).push(i); }
       const firstDate = list => list.map(i => i.date || '9999').sort()[0];
       const ordered = [...groups.entries()].sort((x, y) => firstDate(x[1]).localeCompare(firstDate(y[1])) || x[0].localeCompare(y[0]));
-      return tabs + filterBar(['stayArea']) + ordered.map(([area, list]) => {
-        const sorted = [...list.filter(i => !isOption(i)), ...list.filter(isOption)];
+      const cmp = {
+        date: (a, b) => (a.date || '').localeCompare(b.date || ''),
+        price: (a, b) => (stayNight(a) ?? 1e9) - (stayNight(b) ?? 1e9),
+        score: (a, b) => (stayScore(b) ?? -1) - (stayScore(a) ?? -1),
+        favs: (a, b) => favsOf(b).length - favsOf(a).length || Number(isMyFav(b)) - Number(isMyFav(a)) || (stayScore(b) ?? -1) - (stayScore(a) ?? -1),
+      }[state.staySort] || (() => 0);
+      return tabs + filterBar(['stayArea', 'fav', 'staySort']) + ordered.map(([area, list]) => {
+        list = list.filter(inFav);
+        if (!list.length) return '';
+        const sorted = [...favsFirst(list.filter(i => !isOption(i)).sort(cmp)), ...favsFirst(list.filter(isOption).sort(cmp))];
         const booked = list.filter(i => !isOption(i)).length;
         return `<section class="section"><h2 class="section-title">${icon('pin', 18)} ${esc(area)} <span class="count">${list.length}</span>${booked ? `<span class="booked-badge">${icon('check', 14)} ${esc(t('bookedN', { n: booked }))}</span>` : ''}</h2>${sorted.map(i => isOption(i) ? `<div class="is-options">${itemCard(i)}</div>` : itemCard(i)).join('')}</section>`;
       }).join('');
@@ -545,6 +554,14 @@ function stayGallery(item) {
   if (!list.length) return '';
   return `<div class="stay-gallery">${list.map(u => `<img src="${esc(u)}" alt="" loading="lazy">`).join('')}</div>`
     + (list.length > 1 ? `<div class="gallery-count">${icon('photo', 14)} ${list.length}</div>` : '');
+}
+// Bouton ♥ personnel + cœurs des autres membres
+function favRow(x, action) {
+  const mine = isMyFav(x);
+  const others = favsOf(x).filter(e => e !== state.email);
+  return `<div class="fav-row"><button class="mini-btn fav-btn ${mine ? 'on' : ''}" data-action="${action}" data-id="${esc(x.id)}" aria-pressed="${mine}" aria-label="${esc(mine ? t('removeFav') : t('addFav'))}">${icon('heart', 16, mine)} ${esc(t('favorite'))}</button>
+    ${others.length ? `<span class="fav-others">${icon('heart', 14, true)} ${esc(others.map(firstName).join(', '))}</span>` : ''}
+    ${favsOf(x).length >= 2 ? `<span class="fav-agree">${esc(t('favAgree'))}</span>` : ''}</div>`;
 }
 function notesHtml(n) { return n ? `<p class="card-notes">${esc(n)}</p>` : ''; }
 function dayDiff(a, b) {
@@ -580,11 +597,11 @@ function itemCard(item) {
     return `<article class="card" ${open} tabindex="0">
       ${stayGallery(item)}
       <div class="card-kicker">${esc(fmtDate(item.date))}${item.endDate ? ' → ' + esc(fmtDate(item.endDate)) : ''}${n ? ' · ' + esc(nightsLabel(n)) : ''}${item.status === 'option' ? `<span class="tag-option">${esc(t('option'))}</span>` : ''}</div>
-      <h3 class="card-title">${esc(item.title)}</h3>
+      <h3 class="card-title">${esc(item.title)}${stayScore(item) != null ? ` <span class="score-badge">${esc(String(stayScore(item)).replace('.', currentLang === 'fr' ? ',' : '.'))}</span>` : ''}</h3>
       ${item.price ? `<div class="price-row">${esc(item.price)}</div>` : ''}
       ${item.address ? `<div class="card-meta">${esc(item.address)}</div>` : ''}
       ${item.time ? `<div class="card-meta">${esc(t('checkInTime'))} ${esc(item.time)}</div>` : ''}
-      ${refRow(item.ref)}${notesHtml(item.notes)}${linkRow(item)}</article>`;
+      ${refRow(item.ref)}${notesHtml(item.notes)}${favRow(item, 'toggle-item-fav')}${linkRow(item)}</article>`;
   }
   if (item.kind === 'transfer') {
     return `<article class="card" ${open} tabindex="0">
@@ -641,6 +658,12 @@ function catChips() {
 // ---------- Filtres : une ligne de pastilles, chacune ouvre ses options ----------
 const placeCat = p => p.category || 'other';
 // Lieux qui passent tous les filtres sauf celui qu'on est en train de choisir (pour les compteurs)
+const firstNumber = s => { const m = String(s || '').replace(/[\u202f\s]/g, '').match(/(\d+(?:[.,]\d+)?)/); return m ? parseFloat(m[1].replace(',', '.')) : null; };
+// Favoris en haut : d'abord ceux de tout le monde, puis les miens, puis ceux des autres (tri stable)
+const favRank = x => favsOf(x).length * 2 + (isMyFav(x) ? 1 : 0);
+const favsFirst = list => list.sort((a, b) => favRank(b) - favRank(a));
+const stayNight = i => typeof i.priceNight === 'number' ? i.priceNight : firstNumber(i.price);
+const stayScore = i => typeof i.score === 'number' ? i.score : firstNumber((String(i.notes || '').match(/Note [^0-9]*([0-9]+[.,][0-9])\/10/) || [])[1]);
 function knownAreas() {
   return [...new Set([...state.places.map(p => (p.area || '').trim()), ...state.items.map(i => (i.area || '').trim())].filter(Boolean))];
 }
@@ -660,6 +683,7 @@ function filterOptions(dim) {
     return [{ v: 'all', label: t('allAirlines'), n: flights.length }, ...names.map(a => ({ v: a, label: a, n: flights.filter(i => (i.airline || '').trim() === a).length }))];
   }
   if (dim === 'sort') return [{ v: 'name', label: t('sortName') }, { v: 'rating', label: '★ ' + t('sortRating') }];
+  if (dim === 'staySort') return [{ v: 'date', label: t('sortDate') }, { v: 'price', label: t('sortPrice') }, { v: 'score', label: '★ ' + t('sortRating') }, { v: 'favs', label: '♥ ' + t('favorites') }];
   if (dim === 'stayArea') {
     const stays = state.items.filter(i => i.kind === 'stay');
     const areas = [...new Set(stays.map(stayArea).filter(Boolean))].sort((a, b) => a.localeCompare(b));
@@ -675,6 +699,13 @@ function filterOptions(dim) {
     return [{ v: 'all', label: t('allCats'), n: base.length }, ...cats.map(c => ({ v: c, label: t('cats.' + c), dot: CAT_COLORS[c], n: base.filter(p => placeCat(p) === c).length }))];
   }
   if (dim === 'fav') {
+    if (state.tab === 'essentials') {
+      const stays = state.items.filter(i => i.kind === 'stay');
+      const others = ((currentTrip() || {}).memberEmails || []).filter(e => e !== state.email);
+      return [{ v: 'all', label: t('allHotels'), n: stays.length }, { v: 'me', label: t('myFavs'), heart: true, n: stays.filter(isMyFav).length },
+        ...others.map(e => ({ v: e, label: t(/^[aeiouyhéèêâî]/i.test(firstName(e)) ? 'favsOfV' : 'favsOf', { name: firstName(e) }), heart: true, n: stays.filter(i => favsOf(i).includes(e)).length })),
+        ...(others.length ? [{ v: 'common', label: t('favsCommon'), heart: true, n: stays.filter(i => favsOf(i).length >= 2).length }] : [])];
+    }
     const others = ((currentTrip() || {}).memberEmails || []).filter(e => e !== state.email);
     return [{ v: 'all', label: t('allPlaces'), n: base.length },
       { v: 'me', label: t('myFavs'), heart: true, n: base.filter(isMyFav).length },
@@ -690,20 +721,21 @@ const FILTER_META = {
   sort: { icon: 'activity', title: () => t('sortBy') },
   airline: { icon: 'flight', title: () => t('airline') },
   stayArea: { icon: 'pin', title: () => t('cityFilter') },
+  staySort: { icon: 'activity', title: () => t('sortBy') },
 };
 function filterPill(dim) {
   const cur = state[dim];
   const def = dim === 'sort' ? 'name' : 'all';
-  const active = dim === 'sort' ? cur === 'rating' : cur !== def;
+  const active = dim === 'sort' ? cur === 'rating' : dim === 'staySort' ? cur !== 'date' : cur !== def;
   const opt = filterOptions(dim).find(o => o.v === cur);
-  const label = dim === 'sort' ? t(cur === 'rating' ? 'sortPillRating' : 'sortPillName') : (active && opt ? opt.label : FILTER_META[dim].title());
+  const label = dim === 'staySort' ? t('sortPill', { v: (filterOptions('staySort').find(o => o.v === cur) || {}).label || '' }) : dim === 'sort' ? t(cur === 'rating' ? 'sortPillRating' : 'sortPillName') : (active && opt ? opt.label : FILTER_META[dim].title());
   const dot = dim === 'cat' && active ? `<span class="dot" style="background:${CAT_COLORS[cur]}"></span>` : icon(FILTER_META[dim].icon, 16, dim === 'fav' && active);
   return `<button class="fpill ${active ? 'on' : ''} fpill-${dim}" data-action="filter-open" data-dim="${dim}" aria-haspopup="dialog">${dot}<span>${esc(label)}</span>${icon('back', 14)}</button>`;
 }
 function filterBar(dims) {
-  const shown = dims.filter(d => filterOptions(d).length > 2 || (d === 'sort' && state.places.some(p => typeof p.rating === 'number')) || (d === 'fav' && state.places.some(p => favsOf(p).length)));
+  const shown = dims.filter(d => filterOptions(d).length > 2 || (d === 'staySort' && state.items.filter(i => i.kind === 'stay').length > 1) || (d === 'sort' && state.places.some(p => typeof p.rating === 'number')) || (d === 'fav' && state.places.some(p => favsOf(p).length)));
   if (!shown.length) return '';
-  const any = shown.some(d => d !== 'sort' && state[d] !== 'all');
+  const any = shown.some(d => d !== 'sort' && d !== 'staySort' && state[d] !== 'all');
   return `<div class="filter-bar" role="toolbar" aria-label="${esc(t('filters'))}">${shown.map(filterPill).join('')}
     ${any ? `<button class="fclear" data-action="filter-clear" data-dims="${shown.join(',')}">${esc(t('filterClear'))}</button>` : ''}</div>`;
 }
@@ -721,8 +753,9 @@ function openFilterSheet(dim) {
 function setFilter(dim, v) {
   state[dim] = v;
   if (dim === 'sort') { try { localStorage.setItem('tripbook-sort', v); } catch {} }
+  if (dim === 'staySort') { try { localStorage.setItem('tripbook-staysort', v); } catch {} }
   if (dim === 'area' && state.cat !== 'all' && !state.places.some(p => inArea(p) && placeCat(p) === state.cat)) state.cat = 'all';
-  if (dim !== 'sort' && dim !== 'airline') { state.mapTouched = false; state.mapView = null; }
+  if (!['sort', 'airline', 'staySort'].includes(dim)) { state.mapTouched = false; state.mapView = null; }
 }
 
 // Note Google : « ★ 4,8 · 1 304 avis »
@@ -741,6 +774,7 @@ function renderPlaces() {
   // Tri par note : meilleure note d'abord, puis le plus d'avis ; les lieux sans note à la fin
   if (state.sort === 'rating') groups.forEach(g => g.list.sort((a, b) =>
     (b.rating ?? -1) - (a.rating ?? -1) || (b.ratingCount || 0) - (a.ratingCount || 0) || (a.name || '').localeCompare(b.name || '')));
+  groups.forEach(g => favsFirst(g.list));
   const sortBar = state.places.some(p => typeof p.rating === 'number') ? `<div class="sort-bar" role="group" aria-label="${esc(t('sortBy'))}">
     <span>${esc(t('sortBy'))}</span>
     <button class="seg ${state.sort === 'name' ? 'on' : ''}" data-action="sort" data-sort="name" aria-pressed="${state.sort === 'name'}">${esc(t('sortName'))}</button>
@@ -793,10 +827,13 @@ function mountTripMap(trip) {
   addBaseLayer(map);
   state.map = map;
   const pts = [];
-  state.items.filter(i => i.kind === 'stay' && i.lat != null).forEach(s => {
+  state.items.filter(i => i.kind === 'stay' && i.lat != null && (state.area === 'all' || stayArea(i) === state.area) && inFav(i)).forEach(s => {
     pts.push([s.lat, s.lng]);
-    L.marker([s.lat, s.lng], { icon: pinIcon('#0E2E54', 'stay', true) }).addTo(map)
-      .bindPopup(popupHtml(s.title, t('stay') + (s.date ? ' · ' + fmtDate(s.date) : ''), s.notes, mapsUrl(s.lat, s.lng), `data-action="edit-item" data-id="${esc(s.id)}"`));
+    const opt = s.status === 'option';
+    const img = safeImg((s.photos && s.photos[0]) || s.photo);
+    const sub = [opt ? t('option') : t('booked'), s.price, stayScore(s) != null ? `★ ${String(stayScore(s)).replace('.', currentLang === 'fr' ? ',' : '.')}/10` : '', favsOf(s).length ? '♥ ' + favsOf(s).map(e => e === state.email ? t('you') : firstName(e)).join(', ') : ''].filter(Boolean).join(' · ');
+    L.marker([s.lat, s.lng], { icon: pinIcon(opt ? '#5B8FD0' : '#0E2E54', 'stay', true, isMyFav(s)), zIndexOffset: opt ? 0 : 500 }).addTo(map)
+      .bindPopup((img ? `<img class="popup-img" src="${esc(img)}" alt="">` : '') + popupHtml(s.title, sub, '', mapsUrl(s.lat, s.lng), `data-action="edit-item" data-id="${esc(s.id)}"`, safeUrl(s.link)));
   });
   filteredPlaces().filter(p => p.lat != null).forEach(p => {
     const c = p.category || 'other';
@@ -823,9 +860,9 @@ function mountTripMap(trip) {
   setTimeout(() => { if (map._mapPane) map.invalidateSize(); }, 50);
 }
 
-function popupHtml(title, sub, notes, maps, editAttr) {
+function popupHtml(title, sub, notes, maps, editAttr, link) {
   return `<div class="popup"><strong>${esc(title)}</strong><div class="popup-sub">${esc(sub)}</div>${notes ? `<p>${esc(notes)}</p>` : ''}
-    <div class="popup-actions"><button class="mini-btn" ${editAttr}>${icon('edit', 14)} ${esc(t('edit'))}</button><a class="mini-btn" href="${esc(maps)}" target="_blank" rel="noopener">${icon('pin', 14)} Maps</a></div></div>`;
+    <div class="popup-actions"><button class="mini-btn" ${editAttr}>${icon('edit', 14)} ${esc(t('edit'))}</button><a class="mini-btn" href="${esc(maps)}" target="_blank" rel="noopener">${icon('pin', 14)} Maps</a>${link ? `<a class="mini-btn" href="${esc(link)}" target="_blank" rel="noopener">${icon('link', 14)} ${esc(t('book'))}</a>` : ''}</div></div>`;
 }
 
 // ---------- Feuilles (bottom sheets) ----------
@@ -1353,9 +1390,14 @@ document.addEventListener('click', e => {
     case 'add-place': openPlaceForm(); break;
     case 'add-place-at': if (state.map) state.map.closePopup(); openPlaceForm(null, { lat: +el.dataset.lat, lng: +el.dataset.lng }); break;
     case 'edit-place': { const p = state.places.find(x => x.id === el.dataset.id); if (p) openPlaceForm(p); break; }
+    case 'toggle-item-fav': {
+      const it = state.items.find(x => x.id === el.dataset.id);
+      if (it && trip) Store.setFav(trip.id, 'items', it.id, state.email, !isMyFav(it));
+      break;
+    }
     case 'toggle-fav': {
       const p = state.places.find(x => x.id === el.dataset.id);
-      if (p && trip) Store.setFav(trip.id, p.id, state.email, !isMyFav(p));
+      if (p && trip) Store.setFav(trip.id, 'places', p.id, state.email, !isMyFav(p));
       break;
     }
     case 'fav-filter': state.fav = state.fav === el.dataset.fav ? 'all' : el.dataset.fav; state.mapTouched = false; state.mapView = null; render(); break;
@@ -1366,7 +1408,7 @@ document.addEventListener('click', e => {
     }
     case 'filter-open': openFilterSheet(el.dataset.dim); break;
     case 'filter-set': setFilter(el.dataset.dim, el.dataset.v); closeSheet(); render(); break;
-    case 'filter-clear': el.dataset.dims.split(',').filter(d => d !== 'sort').forEach(d => setFilter(d, 'all')); render(); break;
+    case 'filter-clear': el.dataset.dims.split(',').filter(d => d !== 'sort' && d !== 'staySort').forEach(d => setFilter(d, 'all')); render(); break;
     case 'cat': state.cat = el.dataset.cat; render(); break;
     case 'airline': state.airline = el.dataset.airline; render(); break;
     case 'ess-tab': state.ess = el.dataset.kind; try { localStorage.setItem('tripbook-ess', state.ess); } catch {} render(); break;
