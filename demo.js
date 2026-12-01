@@ -28,11 +28,11 @@ function demoData(lang) {
     },
     places: {
       'demo-th': [
-        { id: 'p1', name: 'Wat Pho', favBy: [me], category: 'temple', area: 'Bangkok', lat: 13.7465, lng: 100.4927, notes: fr ? 'Le grand Bouddha couché. Y aller tôt.' : 'The reclining Buddha. Go early.', done: false },
+        { id: 'p1', name: 'Wat Pho', rating: 4.6, ratingCount: 52000, favBy: [me], category: 'temple', area: 'Bangkok', lat: 13.7465, lng: 100.4927, notes: fr ? 'Le grand Bouddha couché. Y aller tôt.' : 'The reclining Buddha. Go early.', done: false },
         { id: 'p2', name: 'Wat Arun', category: 'temple', area: 'Bangkok', lat: 13.7437, lng: 100.4889, notes: fr ? 'Au coucher du soleil depuis l’autre rive' : 'At sunset from the other bank', done: false },
         { id: 'p3', name: 'Chatuchak Market', category: 'market', area: 'Bangkok', lat: 13.7999, lng: 100.5500, notes: fr ? 'Seulement le week-end' : 'Weekends only', done: false },
-        { id: 'p4', name: 'Jay Fai', favBy: [friend], category: 'food', area: 'Bangkok', lat: 13.7527, lng: 100.5047, notes: fr ? 'Omelette au crabe, réserver' : 'Crab omelette, book ahead', done: false },
-        { id: 'p5', name: 'Railay Beach', favBy: [me, friend], category: 'beach', area: 'Krabi', lat: 8.0110, lng: 98.8370, notes: fr ? 'Longtail depuis Ao Nang, 15 min' : 'Longtail from Ao Nang, 15 min', done: false },
+        { id: 'p4', name: 'Jay Fai', rating: 4.0, ratingCount: 6100, favBy: [friend], category: 'food', area: 'Bangkok', lat: 13.7527, lng: 100.5047, notes: fr ? 'Omelette au crabe, réserver' : 'Crab omelette, book ahead', done: false },
+        { id: 'p5', name: 'Railay Beach', rating: 4.6, ratingCount: 9800, favBy: [me, friend], category: 'beach', area: 'Krabi', lat: 8.0110, lng: 98.8370, notes: fr ? 'Longtail depuis Ao Nang, 15 min' : 'Longtail from Ao Nang, 15 min', done: false },
         { id: 'p6', name: 'Tiger Cave Temple', favBy: [friend], category: 'temple', area: 'Krabi', lat: 8.1226, lng: 98.9246, notes: fr ? '1 260 marches, partir avant 9 h' : '1,260 steps, start before 9 am', done: false },
         { id: 'p7', name: 'Emerald Pool', category: 'nature', area: 'Krabi', lat: 7.9265, lng: 99.2665, done: false },
         { id: 'p8', name: fr ? 'Excursion 4 îles' : '4 islands tour', category: 'activity', area: 'Krabi', lat: 7.9860, lng: 98.8050, notes: fr ? 'Snorkeling, ~1 200 THB' : 'Snorkelling, ~1,200 THB', done: false },

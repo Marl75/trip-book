@@ -583,6 +583,14 @@ function catChips() {
     ${present.map(c => `<button class="chip ${state.cat === c ? 'on' : ''}" data-action="cat" data-cat="${c}"><span class="dot" style="background:${CAT_COLORS[c]}"></span>${esc(t('cats.' + c))}</button>`).join('')}
   </div>`;
 }
+// Note Google : « ★ 4,8 · 1 304 avis »
+function ratingHtml(p) {
+  if (typeof p.rating !== 'number') return '';
+  const nf = new Intl.NumberFormat(currentLang === 'fr' ? 'fr-FR' : 'en-GB');
+  const r = p.rating.toLocaleString(currentLang === 'fr' ? 'fr-FR' : 'en-GB', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+  const n = p.ratingCount ? ` · ${nf.format(p.ratingCount)} ${t('reviews')}` : '';
+  return `<span class="rating" title="${esc(t('googleRating'))}">★ ${esc(r)}<small>${esc(n)}</small></span>`;
+}
 const filteredPlaces = () => state.places.filter(p => inArea(p) && inFav(p) && (state.cat === 'all' || (p.category || 'other') === state.cat));
 
 function renderPlaces() {
@@ -601,7 +609,7 @@ function placeCard(p) {
   return `<article class="place" data-action="edit-place" data-id="${esc(p.id)}" tabindex="0">
     ${img ? `<img class="place-img" src="${esc(img)}" alt="" loading="lazy">` : `<div class="place-img place-img-empty">${icon(c, 24)}</div>`}
     <div class="place-body">
-      <div class="place-cat"><span class="dot" style="background:${CAT_COLORS[c]}"></span>${esc(t('cats.' + c))}</div>
+      <div class="place-cat"><span class="dot" style="background:${CAT_COLORS[c]}"></span>${esc(t('cats.' + c))}${ratingHtml(p)}</div>
       <h3 class="place-name">${esc(p.name)}</h3>
       ${p.notes ? `<p class="place-notes">${esc(p.notes)}</p>` : ''}
       <div class="place-actions">
@@ -643,9 +651,10 @@ function mountTripMap(trip) {
   filteredPlaces().filter(p => p.lat != null).forEach(p => {
     const c = p.category || 'other';
     pts.push([p.lat, p.lng]);
+    const ratingLine = typeof p.rating === 'number' ? '★ ' + p.rating.toLocaleString(currentLang === 'fr' ? 'fr-FR' : 'en-GB', { minimumFractionDigits: 1 }) : '';
     const favLine = favsOf(p).length ? '♥ ' + favsOf(p).map(e => e === state.email ? t('you') : firstName(e)).join(', ') : '';
     L.marker([p.lat, p.lng], { icon: pinIcon(CAT_COLORS[c], c, false, isMyFav(p)) }).addTo(map)
-      .bindPopup(popupHtml(p.name, [t('cats.' + c), p.area, favLine].filter(Boolean).join(' · '), p.notes, mapsUrl(p.lat, p.lng), `data-action="edit-place" data-id="${esc(p.id)}"`));
+      .bindPopup(popupHtml(p.name, [t('cats.' + c), p.area, ratingLine, favLine].filter(Boolean).join(' · '), p.notes, mapsUrl(p.lat, p.lng), `data-action="edit-place" data-id="${esc(p.id)}"`));
   });
   if (state.mapView) map.setView(state.mapView.center, state.mapView.zoom);
   else if (pts.length) {
