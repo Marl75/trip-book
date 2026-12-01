@@ -487,12 +487,12 @@ function renderEssentials() {
   // Filtre par compagnie (vols uniquement), affiché dès qu'il y a au moins deux compagnies
   const airlines = [...new Set(state.items.filter(i => i.kind === 'flight' && i.airline).map(i => i.airline.trim()))].sort((a, b) => a.localeCompare(b));
   if (state.airline !== 'all' && !airlines.includes(state.airline)) state.airline = 'all';
-  const airlineChips = airlines.length >= 2 ? `<div class="chips" role="group" aria-label="${esc(t('airline'))}">
+  const airlineChipsOld = airlines.length >= 2 ? `<div class="chips" role="group" aria-label="${esc(t('airline'))}">
     <button class="chip ${state.airline === 'all' ? 'on' : ''}" data-action="airline" data-airline="all">${icon('flight', 16)} ${esc(t('allAirlines'))}</button>
     ${airlines.map(a => `<button class="chip ${state.airline === a ? 'on' : ''}" data-action="airline" data-airline="${esc(a)}">${esc(a)}</button>`).join('')}
   </div>` : '';
   const byAirline = i => i.kind !== 'flight' || state.airline === 'all' || (i.airline || '').trim() === state.airline;
-  return airlineChips + KINDS.map(kind => {
+  return filterBar(['airline']) + KINDS.map(kind => {
     const all = Logic.sortItems(state.items.filter(i => i.kind === kind && byAirline(i)));
     const ic = kind === 'transfer' ? 'car' : kind;
     // Les vols « proposition » (pas encore réservés) ont leur propre section, juste après les vols réservés
@@ -602,6 +602,79 @@ function catChips() {
     ${present.map(c => `<button class="chip ${state.cat === c ? 'on' : ''}" data-action="cat" data-cat="${c}"><span class="dot" style="background:${CAT_COLORS[c]}"></span>${esc(t('cats.' + c))}</button>`).join('')}
   </div>`;
 }
+// ---------- Filtres : une ligne de pastilles, chacune ouvre ses options ----------
+const placeCat = p => p.category || 'other';
+// Lieux qui passent tous les filtres sauf celui qu'on est en train de choisir (pour les compteurs)
+function placesMatching(except) {
+  return state.places.filter(p => (except === 'area' || inArea(p)) && (except === 'fav' || inFav(p))
+    && (except === 'cat' || state.cat === 'all' || placeCat(p) === state.cat));
+}
+function filterOptions(dim) {
+  if (dim === 'airline') {
+    const flights = state.items.filter(i => i.kind === 'flight');
+    const names = [...new Set(flights.map(i => (i.airline || '').trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b));
+    return [{ v: 'all', label: t('allAirlines'), n: flights.length }, ...names.map(a => ({ v: a, label: a, n: flights.filter(i => (i.airline || '').trim() === a).length }))];
+  }
+  if (dim === 'sort') return [{ v: 'name', label: t('sortName') }, { v: 'rating', label: '★ ' + t('sortRating') }];
+  const base = placesMatching(dim);
+  if (dim === 'area') {
+    const areas = [...new Set(state.places.map(p => (p.area || '').trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b));
+    return [{ v: 'all', label: t('allAreas'), n: base.length }, ...areas.map(a => ({ v: a, label: a, n: base.filter(p => (p.area || '').trim() === a).length }))];
+  }
+  if (dim === 'cat') {
+    const cats = CATEGORIES.filter(c => state.places.some(p => placeCat(p) === c));
+    return [{ v: 'all', label: t('allCats'), n: base.length }, ...cats.map(c => ({ v: c, label: t('cats.' + c), dot: CAT_COLORS[c], n: base.filter(p => placeCat(p) === c).length }))];
+  }
+  if (dim === 'fav') {
+    const others = ((currentTrip() || {}).memberEmails || []).filter(e => e !== state.email);
+    return [{ v: 'all', label: t('allPlaces'), n: base.length },
+      { v: 'me', label: t('myFavs'), heart: true, n: base.filter(isMyFav).length },
+      ...others.map(e => ({ v: e, label: t(/^[aeiouyhéèêâî]/i.test(firstName(e)) ? 'favsOfV' : 'favsOf', { name: firstName(e) }), heart: true, n: base.filter(p => favsOf(p).includes(e)).length })),
+      ...(others.length ? [{ v: 'common', label: t('favsCommon'), heart: true, n: base.filter(p => favsOf(p).length >= 2).length }] : [])];
+  }
+  return [];
+}
+const FILTER_META = {
+  area: { icon: 'pin', title: () => t('cityFilter') },
+  cat: { icon: 'list', title: () => t('category') },
+  fav: { icon: 'heart', title: () => t('favorites') },
+  sort: { icon: 'activity', title: () => t('sortBy') },
+  airline: { icon: 'flight', title: () => t('airline') },
+};
+function filterPill(dim) {
+  const cur = state[dim];
+  const def = dim === 'sort' ? 'name' : 'all';
+  const active = dim === 'sort' ? cur === 'rating' : cur !== def;
+  const opt = filterOptions(dim).find(o => o.v === cur);
+  const label = dim === 'sort' ? t(cur === 'rating' ? 'sortPillRating' : 'sortPillName') : (active && opt ? opt.label : FILTER_META[dim].title());
+  const dot = dim === 'cat' && active ? `<span class="dot" style="background:${CAT_COLORS[cur]}"></span>` : icon(FILTER_META[dim].icon, 16, dim === 'fav' && active);
+  return `<button class="fpill ${active ? 'on' : ''} fpill-${dim}" data-action="filter-open" data-dim="${dim}" aria-haspopup="dialog">${dot}<span>${esc(label)}</span>${icon('back', 14)}</button>`;
+}
+function filterBar(dims) {
+  const shown = dims.filter(d => filterOptions(d).length > 2 || (d === 'sort' && state.places.some(p => typeof p.rating === 'number')) || (d === 'fav' && state.places.some(p => favsOf(p).length)));
+  if (!shown.length) return '';
+  const any = shown.some(d => d !== 'sort' && state[d] !== 'all');
+  return `<div class="filter-bar" role="toolbar" aria-label="${esc(t('filters'))}">${shown.map(filterPill).join('')}
+    ${any ? `<button class="fclear" data-action="filter-clear" data-dims="${shown.join(',')}">${esc(t('filterClear'))}</button>` : ''}</div>`;
+}
+function openFilterSheet(dim) {
+  const cur = state[dim];
+  const body = `<div class="opt-list">${filterOptions(dim).map(o => `
+    <button class="opt ${o.v === cur ? 'on' : ''}" data-action="filter-set" data-dim="${dim}" data-v="${esc(o.v)}" aria-pressed="${o.v === cur}">
+      ${o.dot ? `<span class="dot" style="background:${o.dot}"></span>` : o.heart ? icon('heart', 16, true) : ''}
+      <span class="opt-label">${esc(o.label)}</span>
+      ${o.n !== undefined ? `<span class="opt-n">${o.n}</span>` : ''}
+      <span class="opt-check">${o.v === cur ? icon('check', 18) : ''}</span>
+    </button>`).join('')}</div>`;
+  openSheet(FILTER_META[dim].title(), body);
+}
+function setFilter(dim, v) {
+  state[dim] = v;
+  if (dim === 'sort') { try { localStorage.setItem('tripbook-sort', v); } catch {} }
+  if (dim === 'area' && state.cat !== 'all' && !state.places.some(p => inArea(p) && placeCat(p) === state.cat)) state.cat = 'all';
+  if (dim !== 'sort' && dim !== 'airline') { state.mapTouched = false; state.mapView = null; }
+}
+
 // Note Google : « ★ 4,8 · 1 304 avis »
 function ratingHtml(p) {
   if (typeof p.rating !== 'number') return '';
@@ -623,7 +696,7 @@ function renderPlaces() {
     <button class="seg ${state.sort === 'name' ? 'on' : ''}" data-action="sort" data-sort="name" aria-pressed="${state.sort === 'name'}">${esc(t('sortName'))}</button>
     <button class="seg ${state.sort === 'rating' ? 'on' : ''}" data-action="sort" data-sort="rating" aria-pressed="${state.sort === 'rating'}">★ ${esc(t('sortRating'))}</button>
   </div>` : '';
-  return catChips() + sortBar + groups.map(g => `
+  return filterBar(['area', 'cat', 'fav', 'sort']) + groups.map(g => `
     <section class="section"><h2 class="section-title">${icon('pin', 18)} ${esc(g.area)} <span class="count">${g.list.length}</span></h2>
       <div class="place-list">${g.list.map(placeCard).join('')}</div></section>`).join('');
 }
@@ -651,7 +724,7 @@ function placeCard(p) {
 // ---------- Onglet Carte ----------
 function renderMapTab() {
   const has = state.places.some(p => p.lat != null) || state.items.some(i => i.kind === 'stay' && i.lat != null);
-  return catChips() + `<div id="trip-map" class="trip-map"></div>${has ? '' : `<p class="map-empty">${esc(t('mapEmpty'))}</p>`}`;
+  return filterBar(['area', 'cat', 'fav']) + `<div id="trip-map" class="trip-map"></div>${has ? '' : `<p class="map-empty">${esc(t('mapEmpty'))}</p>`}`;
 }
 
 function pinIcon(color, ic, square, fav) {
@@ -1232,6 +1305,9 @@ document.addEventListener('click', e => {
       if (p && trip) Store.updateSub(trip.id, 'places', p.id, { done: !p.done });
       break;
     }
+    case 'filter-open': openFilterSheet(el.dataset.dim); break;
+    case 'filter-set': setFilter(el.dataset.dim, el.dataset.v); closeSheet(); render(); break;
+    case 'filter-clear': el.dataset.dims.split(',').filter(d => d !== 'sort').forEach(d => setFilter(d, 'all')); render(); break;
     case 'cat': state.cat = el.dataset.cat; render(); break;
     case 'airline': state.airline = el.dataset.airline; render(); break;
     case 'sort': state.sort = el.dataset.sort; try { localStorage.setItem('tripbook-sort', state.sort); } catch {} render(); break;

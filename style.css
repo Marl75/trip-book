@@ -420,3 +420,35 @@ select.input { appearance: none; background-image: url("data:image/svg+xml,%3Csv
 .details-toggle { display: flex; align-items: center; justify-content: center; gap: 4px; margin-top: 8px; font-size: 12.5px; font-weight: 600; color: var(--text-3); }
 .details-toggle .ic { transform: rotate(-90deg); transition: transform .15s var(--ease); }
 .flight-card.is-open .details-toggle .ic { transform: rotate(90deg); }
+
+/* ---------- Barre de filtres : pastilles déroulantes ---------- */
+.filter-bar { display: flex; align-items: center; gap: 8px; overflow-x: auto; margin: 0 -16px 16px; padding: 2px 16px; scrollbar-width: none; }
+.filter-bar::-webkit-scrollbar { display: none; }
+.fpill {
+  display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0;
+  height: 36px; padding: 0 10px 0 12px; border-radius: 18px;
+  background: var(--card); border: 1px solid var(--hairline-strong);
+  box-shadow: 0 1px 2px rgba(28,37,48,.06);
+  font-size: 13.5px; font-weight: 600; color: var(--text);
+  transition: background-color .15s var(--ease), border-color .15s var(--ease), color .15s var(--ease);
+}
+.fpill:hover { border-color: var(--route-dash); }
+.fpill > .ic:first-child { color: var(--text-3); }
+.fpill > .ic:last-child { transform: rotate(-90deg); color: var(--text-3); margin-left: -2px; }
+.fpill span { max-width: 160px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fpill.on { background: var(--tint); border-color: var(--green); color: var(--green-ink); }
+.fpill.on > .ic { color: var(--green); }
+.fpill-fav.on > .ic:first-child { color: #C2364A; }
+.fclear { flex-shrink: 0; height: 36px; padding: 0 8px; font-size: 13.5px; font-weight: 600; color: var(--green); }
+.fclear:hover { text-decoration: underline; }
+
+.opt-list { display: flex; flex-direction: column; padding-bottom: 8px; }
+.opt { display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 0 8px; border-radius: 12px; text-align: left; font-size: 15px; }
+.opt + .opt { border-top: 1px solid var(--hairline); border-radius: 0; }
+.opt:hover { background: var(--raised); }
+.opt .dot { width: 10px; height: 10px; }
+.opt > .ic { color: #C2364A; }
+.opt-label { flex: 1; }
+.opt-n { font-size: 13px; color: var(--text-3); font-variant-numeric: tabular-nums; }
+.opt-check { width: 18px; color: var(--green); display: flex; }
+.opt.on .opt-label { font-weight: 700; color: var(--green-ink); }
