@@ -273,6 +273,7 @@ function onRoute() {
       state.unsubs.push(Store.watchSub(r.tripId, 'places', list => { state.places = list; render(); }, fail));
     }
   }
+  if (r.tab !== state.tab) state.fav = 'all';
   state.tab = r.tab;
   render();
   window.scrollTo(0, 0);
@@ -529,9 +530,10 @@ function renderEssentials() {
         return `<section class="section"><h2 class="section-title">${icon('pin', 18)} ${esc(area)} <span class="count">${list.length}</span>${booked ? `<span class="booked-badge">${icon('check', 14)} ${esc(t('bookedN', { n: booked }))}</span>` : ''}</h2>${sorted.map(i => isOption(i) ? `<div class="is-options">${itemCard(i)}</div>` : itemCard(i)).join('')}</section>`;
       }).join('');
     }
-    body = (kind === 'flight' ? filterBar(['airline']) : '')
-      + section(ic, t(KIND_SECTION[kind]), all.filter(i => !isOption(i)))
-      + (kind === 'flight' ? section(ic, t('flightOptions'), all.filter(isOption), 'is-options') : '')
+    const shownItems = kind === 'flight' ? all.filter(inFav) : all;
+    body = (kind === 'flight' ? filterBar(['airline', 'fav']) : '')
+      + section(ic, t(KIND_SECTION[kind]), favsFirst(shownItems.filter(i => !isOption(i))))
+      + (kind === 'flight' ? section(ic, t('flightOptions'), favsFirst(shownItems.filter(isOption)), 'is-options') : '')
       + (kind === 'stay' ? section(ic, t('stayOptions'), all.filter(isOption), 'is-options') : '');
   }
   return tabs + body;
@@ -589,6 +591,7 @@ function itemCard(item) {
       <div class="route"><span class="route-end">${esc(item.from || '—')}</span><span class="route-line">${icon('flight', 16)}</span><span class="route-end right">${esc(item.to || '—')}</span></div>
       ${item.time || item.arrTime ? `<div class="route-times"><span>${esc(item.time || '')}</span><span>${esc(item.arrTime || '')}${plus ? ` <sup>+${plus}</sup>` : ''}</span></div>` : ''}
       <div class="flight-sum"><span class="card-meta">${esc(item.airline || '')}</span>${item.price ? `<span class="price-row">${esc(item.price)}</span>` : ''}</div>
+      ${favRow(item, 'toggle-item-fav')}
       ${details}
       <div class="details-toggle">${esc(opened ? t('hideDetails') : t('details'))} ${icon('back', 14)}</div></article>`;
   }
@@ -700,9 +703,9 @@ function filterOptions(dim) {
   }
   if (dim === 'fav') {
     if (state.tab === 'essentials') {
-      const stays = state.items.filter(i => i.kind === 'stay');
+      const stays = state.items.filter(i => i.kind === state.ess);
       const others = ((currentTrip() || {}).memberEmails || []).filter(e => e !== state.email);
-      return [{ v: 'all', label: t('allHotels'), n: stays.length }, { v: 'me', label: t('myFavs'), heart: true, n: stays.filter(isMyFav).length },
+      return [{ v: 'all', label: t(state.ess === 'flight' ? 'allFlights' : 'allHotels'), n: stays.length }, { v: 'me', label: t('myFavs'), heart: true, n: stays.filter(isMyFav).length },
         ...others.map(e => ({ v: e, label: t(/^[aeiouyhéèêâî]/i.test(firstName(e)) ? 'favsOfV' : 'favsOf', { name: firstName(e) }), heart: true, n: stays.filter(i => favsOf(i).includes(e)).length })),
         ...(others.length ? [{ v: 'common', label: t('favsCommon'), heart: true, n: stays.filter(i => favsOf(i).length >= 2).length }] : [])];
     }
@@ -733,7 +736,7 @@ function filterPill(dim) {
   return `<button class="fpill ${active ? 'on' : ''} fpill-${dim}" data-action="filter-open" data-dim="${dim}" aria-haspopup="dialog">${dot}<span>${esc(label)}</span>${icon('back', 14)}</button>`;
 }
 function filterBar(dims) {
-  const shown = dims.filter(d => filterOptions(d).length > 2 || (d === 'staySort' && state.items.filter(i => i.kind === 'stay').length > 1) || (d === 'sort' && state.places.some(p => typeof p.rating === 'number')) || (d === 'fav' && state.places.some(p => favsOf(p).length)));
+  const shown = dims.filter(d => filterOptions(d).length > 2 || (d === 'staySort' && state.items.filter(i => i.kind === 'stay').length > 1) || (d === 'sort' && state.places.some(p => typeof p.rating === 'number')) || (d === 'fav' && (state.tab === 'essentials' ? state.items.some(i => i.kind === state.ess && favsOf(i).length) : state.places.some(p => favsOf(p).length))));
   if (!shown.length) return '';
   const any = shown.some(d => d !== 'sort' && d !== 'staySort' && state[d] !== 'all');
   return `<div class="filter-bar" role="toolbar" aria-label="${esc(t('filters'))}">${shown.map(filterPill).join('')}
@@ -1411,7 +1414,7 @@ document.addEventListener('click', e => {
     case 'filter-clear': el.dataset.dims.split(',').filter(d => d !== 'sort' && d !== 'staySort').forEach(d => setFilter(d, 'all')); render(); break;
     case 'cat': state.cat = el.dataset.cat; render(); break;
     case 'airline': state.airline = el.dataset.airline; render(); break;
-    case 'ess-tab': state.ess = el.dataset.kind; try { localStorage.setItem('tripbook-ess', state.ess); } catch {} render(); break;
+    case 'ess-tab': state.fav = 'all'; state.ess = el.dataset.kind; try { localStorage.setItem('tripbook-ess', state.ess); } catch {} render(); break;
     case 'sort': state.sort = el.dataset.sort; try { localStorage.setItem('tripbook-sort', state.sort); } catch {} render(); break;
     case 'toggle-flight': { const id = el.dataset.id; state.openFlights.has(id) ? state.openFlights.delete(id) : state.openFlights.add(id); render(); break; }
     case 'area': {
