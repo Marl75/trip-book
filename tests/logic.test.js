@@ -73,6 +73,8 @@ eq('cartes déplacées à la main', [odDay.events.map(e => e.item.id), L.dayRows
 
 eq('titre de jour avec un sous-titre', [L.inTitle('Koh Samui - Chill & temples', 'koh samui'), L.inTitle('Koh Samui', 'Koh Tao'), L.inTitle('Koh Samui', '')], [true, false, false]);
 
+eq('une île par titre', ['Koh Phangan - chill day', 'Koh Phangan - snorkeling à Koh Tao', 'koh samui', 'Paris'].map(x => L.islandOf(x, ['Koh Tao', 'Koh Samui', 'Koh Phangan'])), ['Koh Phangan', 'Koh Phangan', 'Koh Samui', 'Paris']);
+
 const known = [{ name: 'Koh Samui', lat: 9.5, lng: 100 }, { name: 'Koh', lat: 1, lng: 1 }, { name: 'Hôtel Samui', lat: 2, lng: 2 }];
 eq('trouve une île dans un texte', L.findPoint('Bateau Koh Samui ', known).name, 'Koh Samui');
 eq('nom exact sans accent', L.findPoint('hotel samui', known).name, 'Hôtel Samui');

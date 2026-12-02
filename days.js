@@ -18,8 +18,10 @@ function currentDay(days) {
   return days.find(d => d.date === want) || days[0] || null;
 }
 function cityColors(days) {
-  const cities = [...new Set(days.map(d => d.city).filter(Boolean))];
-  return city => (city ? CITY_COLORS[cities.indexOf(city) % CITY_COLORS.length] : '#667180');
+  const areas = knownAreas();
+  const isle = city => Logic.islandOf(city, areas); // même île, même couleur
+  const cities = [...new Set(days.map(d => d.city).filter(Boolean).map(isle))];
+  return city => (city ? CITY_COLORS[Math.max(0, cities.indexOf(isle(city))) % CITY_COLORS.length] : '#667180');
 }
 // Jour sans ville : en voyage s'il y a un vol, sinon à définir
 function cityLabel(d) {

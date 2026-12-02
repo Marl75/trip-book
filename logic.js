@@ -96,6 +96,12 @@
     const n = s => ' ' + String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim() + ' ';
     return n(area).trim() !== '' && n(title).includes(n(area));
   }
+  // Île d'un titre de jour : la première île connue qu'il cite, sinon le titre lui-même
+  function islandOf(title, areas) {
+    const at = a => flat(title).indexOf(flat(a));
+    const hit = areas.filter(a => inTitle(title, a)).sort((a, b) => at(a) - at(b) || b.length - a.length)[0];
+    return hit || title;
+  }
   const MOMENT_TIME = { morning: '09:00', afternoon: '14:30', evening: '19:30' };
   const MAX_DAYS = 180;
 
@@ -240,7 +246,7 @@
     return hit ? { lat: hit.k.lat, lng: hit.k.lng, name: hit.k.name } : null;
   }
 
-  const api = { inTitle, eventKey, applyOrder, stayGroups, dayRows, stage, rivals, decided, routeGroups, midPoint, findPoint, addDays, sameArea, buildDays, citySegments, dayValue, todayISO, nightsBetween, tripStatus, parseCoords, parsePlaceName, isShortMapsLink, sortItems, groupByArea, normalizeEmail, isEmail };
+  const api = { islandOf, inTitle, eventKey, applyOrder, stayGroups, dayRows, stage, rivals, decided, routeGroups, midPoint, findPoint, addDays, sameArea, buildDays, citySegments, dayValue, todayISO, nightsBetween, tripStatus, parseCoords, parsePlaceName, isShortMapsLink, sortItems, groupByArea, normalizeEmail, isEmail };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.Logic = api;
 })(this);
