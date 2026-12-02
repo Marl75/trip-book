@@ -74,6 +74,8 @@ function openView(x, kind) {
   const edit = isPlace ? 'form-place' : x.kind === 'plan' ? 'form-plan' : 'form-item';
   openSheet(title, `<div class="vw">${img}${badge}${rows.join('')}${isPlace ? '' : refRow(x.ref)}${notesHtml(x.notes)}${linkRow(place ? { ...x, lat: place.lat, lng: place.lng } : x)}
     ${isPlace ? `<div class="st-row">${planButton(x)}</div>` : statusButtons(x)}
+    ${isPlace || x.kind === 'plan' ? `<button class="btn" data-action="${isPlace ? 'note-place' : 'note-plan'}" data-id="${esc(x.id)}">${icon('note', 18)} ${esc(t(x.notes ? 'editNote' : 'addNote'))}</button>` : ''}
+    ${!isPlace && x.kind === 'plan' ? `<button class="btn" data-action="star-plan" data-id="${esc(x.id)}" aria-pressed="${!!x.star}">${esc(t(x.star ? 'unstar' : 'star'))}</button>` : ''}
     <button class="btn" data-action="${edit}" data-id="${esc(x.id)}">${icon('edit', 18)} ${esc(t('edit'))}</button></div>`);
 }
 

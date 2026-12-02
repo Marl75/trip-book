@@ -65,6 +65,12 @@ const g10 = L.stayGroups(trip10);
 eq('une question d’hôtel par île', g10.map(g => [g.area, g.items.length]), [['Koh Phangan', 2]]);
 eq('avion, puis bateau, puis hôtel', L.dayRows(L.buildDays({ startDate: '2027-01-10', endDate: '2027-01-11' }, trip10)[0], g10).map(r => r.type + ':' + (r.item ? r.item.id : r.group.kind)), ['flight:v', 'todo:transfer', 'todo:stay']);
 
+eq('ordre choisi sans heure', L.buildDays({ startDate: '2027-01-11' }, [{ id: 'z', kind: 'plan', status: 'planned', date: '2027-01-11', title: 'Massage', moment: 'afternoon', rank: 2 }, { id: 'y', kind: 'plan', status: 'planned', date: '2027-01-11', title: 'Plage', moment: 'afternoon', rank: 1 }])[0].events.map(e => e.item.id), ['y', 'z']);
+
+const od = [{ id: 'a', kind: 'plan', status: 'planned', date: '2027-01-11', time: '09:00' }, { id: 'b', kind: 'plan', status: 'planned', date: '2027-01-11', time: '10:00' }, { id: 'c', kind: 'plan', status: 'planned', date: '2027-01-11', time: '11:00' }, { id: 'q', kind: 'day', date: '2027-01-11', order: ['plan:c', 'plan:a'] }];
+const odDay = L.buildDays({ startDate: '2027-01-11' }, od)[0];
+eq('cartes déplacées à la main', [odDay.events.map(e => e.item.id), L.dayRows(odDay, []).map(e => e.item.id)], [['c', 'b', 'a'], ['c', 'b', 'a']]);
+
 const known = [{ name: 'Koh Samui', lat: 9.5, lng: 100 }, { name: 'Koh', lat: 1, lng: 1 }, { name: 'Hôtel Samui', lat: 2, lng: 2 }];
 eq('trouve une île dans un texte', L.findPoint('Bateau Koh Samui ', known).name, 'Koh Samui');
 eq('nom exact sans accent', L.findPoint('hotel samui', known).name, 'Hôtel Samui');

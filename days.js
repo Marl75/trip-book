@@ -49,8 +49,8 @@ function tripRow(r) {
   }
   const it = r.item;
   if (r.type === 'plan') {
-    const p = planPlace(it), c = planCat(it), when = r.time || (it.moment && t('moments.' + it.moment));
-    return `<button class="vr" data-action="edit-plan" data-id="${esc(it.id)}"><span class="vr-ic" style="color:${CAT_COLORS[c]}">${icon(it.star ? 'activity' : c, 20, !!it.star)}</span><span class="vr-t">${esc([when, it.title].filter(Boolean).join(' · '))}${p && p.reco ? `<small>${esc(t('recoBy', { who: p.reco }))}</small>` : ''}</span></button>`;
+    const p = planPlace(it), c = planCat(it);
+    return `<button class="vr ${it.star ? 'hl' : ''}" data-action="edit-plan" data-id="${esc(it.id)}"><span class="vr-ic" style="color:${CAT_COLORS[c]}">${icon(c, 20)}</span><span class="vr-t">${esc([r.time, it.title].filter(Boolean).join(' · '))}${it.notes ? `<small>${esc(it.notes)}</small>` : ''}</span>${p ? recoBadge(p) : ''}</button>`;
   }
   const st = Logic.stage(it), others = st === 'chosen' ? Logic.rivals(it, state.items).filter(x => Logic.stage(x) === 'idea') : [];
   const k = 'sel|' + it.id, open = state.openRow === k && others.length;
@@ -89,7 +89,7 @@ function renderFrise(days) {
       ${blocks.map(b => {
         const d = b.days[0], z = b.days[b.days.length - 1];
         const names = d.ideas.length ? d.ideas.map(p => p.title) : b.free ? suggestions(d).map(p => p.name) : [];
-        const idea = names.length ? `<button class="vr idea-line" data-action="open-day" data-date="${d.date}">${icon('activity', 20)}<span class="vr-t">${esc((b.rows.length ? '' : t('free') + ' · ') + t('ideasLabel') + ' ' + names.slice(0, 2).join(', '))}${names.length > 2 ? '…' : ''}</span></button>` : !b.rows.length ? `<button class="vr idea-line" data-action="open-day" data-date="${d.date}">${icon('calendar', 20)}<span class="vr-t">${esc(t('free'))}</span></button>` : '';
+        const idea = names.length ? `<button class="vr idea-line" data-action="open-day" data-date="${d.date}">${icon('calendar', 20)}<span class="vr-t">${esc((b.rows.length ? '' : t('free') + ' · ') + t('ideasLabel') + ' ' + names.slice(0, 2).join(', '))}${names.length > 2 ? '…' : ''}</span></button>` : !b.rows.length ? `<button class="vr idea-line" data-action="open-day" data-date="${d.date}">${icon('calendar', 20)}<span class="vr-t">${esc(t('free'))}</span></button>` : '';
         return `<div class="vd ${b.days.some(x => x.date === Logic.todayISO()) ? 'today' : ''}"><button class="vd-date" data-action="open-day" data-date="${d.date}"><b>${num(d)}${z !== d ? '–' + num(z) : ''}</b>${z === d ? `<small>${esc(fmtDate(d.date, { weekday: 'short' }))}</small>` : ''}</button><div class="vd-body">${b.rows.map(tripRow).join('')}${idea}</div></div>`;
       }).join('')}</section>`;
   }).join('')}</div>`;
@@ -109,10 +109,12 @@ function renderOneDay(days) {
   const head = `<div class="day-head" style="--c:${color(d.city)}">${nav(days[i - 1], 'prev')}
     <button class="day-title" data-action="edit-day" data-date="${d.date}"><small>${esc(t('dayN', { n: i + 1, total: days.length }))} · ${esc(fmtDate(d.date, { weekday: 'long', day: 'numeric', month: 'long' }))}</small><strong>${esc(cityLabel(d))} ${icon('edit', 14)}</strong></button>
     ${nav(days[i + 1], 'next')}</div>${d.doc && d.doc.notes ? `<p class="day-notes">${esc(d.doc.notes)}</p>` : ''}`;
-  return strip + head + `<div class="tl">${d.events.map(eventRow).join('') || `<p class="day-empty">${esc(t('dayEmpty'))}</p>`}${nightRow(d)}</div>` + optionHint(d) + renderIdeas(d);
+  const n = d.events.length;
+  const tools = n > 1 ? `<div class="mv-bar"><button class="mini-btn ${state.moving ? 'on' : ''}" data-action="move-mode" aria-pressed="${!!state.moving}">${icon('list', 16)} ${esc(t(state.moving ? 'moveDone' : 'moveCards'))}</button>${state.moving && d.doc && d.doc.order && d.doc.order.length ? `<button class="mini-btn" data-action="move-reset">${esc(t('moveReset'))}</button>` : ''}</div>` : '';
+  return strip + head + tools + `<div class="tl">${d.events.map(e => eventRow(e, d)).join('') || `<p class="day-empty">${esc(t('dayEmpty'))}</p>`}${nightRow(d)}</div>` + optionHint(d) + renderIdeas(d);
 }
 
-function eventRow(e) {
+function eventRow(e, d) {
   const it = e.item;
   const isPlan = e.type === 'plan';
   let ic = 'stay', title = '', sub = [], color = '#0E2E54';
@@ -125,12 +127,13 @@ function eventRow(e) {
   } else if (e.type === 'transfer') {
     ic = MODE_ICON[it.mode] || 'car'; title = `${it.from || '—'} → ${it.to || '—'}`; sub = [t('modes.' + (it.mode || 'other')), it.company];
   } else if (isPlan) {
-    ic = planCat(it); color = CAT_COLORS[ic]; title = it.title; sub = [it.area];
+    ic = planCat(it); color = CAT_COLORS[ic]; title = it.title; sub = [it.area && !Logic.sameArea(it.area, d.city) ? it.area : '']; // la ville du jour est déjà en titre
   } else {
     title = t(e.type === 'checkin' ? 'checkinAt' : 'checkoutAt', { name: it.title || '' }); sub = [it.address];
   }
   sub = sub.filter(Boolean);
-  const time = e.time || (isPlan && MOMENTS.includes(it.moment) ? t('moments.' + it.moment) : '');
+  const custom = d.doc && d.doc.order && d.doc.order.length; // ordre à la main : « Matin » ne voudrait plus rien dire
+  const time = e.time || (isPlan && !custom && MOMENTS.includes(it.moment) ? t('moments.' + it.moment) : '');
   const place = isPlan ? planPlace(it) : null;
   const brief = e.type === 'arrival' || e.type === 'checkout'; // déjà détaillé plus tôt
   const where = e.type === 'checkin' ? it : place;
@@ -138,10 +141,27 @@ function eventRow(e) {
   const site = brief ? '' : safeUrl(it.link);
   const links = [maps && `<a class="pill-link" href="${esc(maps)}" target="_blank" rel="noopener">${icon('pin', 16)} Maps</a>`,
     site && `<a class="pill-link" href="${esc(site)}" target="_blank" rel="noopener">${icon('link', 16)} ${esc(t('openLink'))}</a>`].filter(Boolean).join('');
+  const key = Logic.eventKey(e), at = d.events.indexOf(e);
+  const mv = (dir, label, off) => `<button class="mv-btn ${dir}" data-action="move-card" data-key="${esc(key)}" data-dir="${dir}" aria-label="${esc(t(label, { name: title }))}" ${off ? 'disabled' : ''}>${icon('back', 18)}</button>`;
+  const arrows = state.moving && d.events.length > 1 ? `<div class="mv">${mv('up', 'moveUp', at === 0)}${mv('down', 'moveDown', at === d.events.length - 1)}</div>` : '';
   return `<div class="tl-row"><div class="tl-time ${e.time ? '' : 'word'}">${esc(time)}</div><div class="tl-ic" style="background:${color}">${icon(ic, 16)}</div>
-    <div class="tl-body ${isPlan ? 'is-plan' : ''}">${place ? recoBadge(place) : ''}<button class="tl-main" data-action="${isPlan ? 'edit-plan' : 'edit-item'}" data-id="${esc(it.id)}"><strong>${esc(title)}</strong>${sub.length ? `<small>${esc(sub.join(' · '))}</small>` : ''}${it.notes && !brief ? `<span class="tl-notes">${esc(it.notes)}</span>` : ''}</button>
-    ${isPlan ? `<button class="icon-btn star-btn ${it.star ? 'on' : ''}" data-action="star-plan" data-id="${esc(it.id)}" aria-pressed="${!!it.star}" aria-label="${esc(t(it.star ? 'unstar' : 'star'))}">${icon('activity', 18, !!it.star)}</button>` : ''}
-    ${brief ? '' : refRow(it.ref)}${links ? `<div class="link-row">${links}</div>` : ''}</div></div>`;
+    <div class="tl-body ${isPlan ? 'is-plan' : ''}"><div class="tl-top"><button class="tl-main" data-action="${isPlan ? 'edit-plan' : 'edit-item'}" data-id="${esc(it.id)}"><strong>${esc(title)}</strong>${sub.length ? `<small>${esc(sub.join(' · '))}</small>` : ''}</button>${place ? recoBadge(place) : ''}</div>
+    ${brief ? '' : refRow(it.ref)}${isPlan ? planFoot(it, links) : `${it.notes && !brief ? `<p class="tl-notes">${esc(it.notes)}</p>` : ''}${links ? `<div class="link-row">${links}</div>` : ''}`}</div>${arrows}</div>`;
+}
+// Bas de carte : la note à gauche, les boutons à droite
+function planFoot(it, links) {
+  const note = it.notes
+    ? `<button class="tl-notes" data-action="note-plan" data-id="${esc(it.id)}" aria-label="${esc(t('editNote'))}">${esc(it.notes)}</button>`
+    : `<button class="mini-btn" data-action="note-plan" data-id="${esc(it.id)}">${icon('plus', 14)} ${esc(t('note'))}</button>`;
+  return `<div class="tl-foot">${note}${links ? `<div class="link-row">${links}</div>` : ''}</div>`;
+}
+function openNote(x, sub) {
+  openForm({
+    title: x.title || x.name,
+    fields: [{ name: 'notes', label: t('notesField'), type: 'textarea' }],
+    values: { notes: x.notes || '' },
+    onSave: data => Store.updateSub(currentTrip().id, sub, x.id, data)
+  });
 }
 function nightRow(d) {
   return d.nights.map(n => `<div class="tl-row night"><div class="tl-time word">${esc(t('nightWord'))}</div><div class="tl-ic">${icon('stay', 16)}</div><div class="tl-body"><button class="tl-main" data-action="edit-item" data-id="${esc(n.id)}"><strong>${esc(n.title)}</strong></button></div></div>`).join('');
@@ -163,7 +183,7 @@ function suggestions(d) {
     .sort((a, b) => favRank(b) - favRank(a) || Number(!!b.reco) - Number(!!a.reco) || (b.rating ?? -1) - (a.rating ?? -1) || (a.name || '').localeCompare(b.name || ''));
 }
 function ideaRow(cat, name, sub, main, btn, badge = '') {
-  return `<div class="idea"><span class="idea-ic" style="color:${CAT_COLORS[cat]}">${icon(cat, 18)}</span><div class="idea-col">${badge}<button class="idea-main" ${main}><strong>${esc(name)}</strong>${sub ? `<small>${esc(sub)}</small>` : ''}</button></div>${btn ? `<button class="btn small" ${btn}>${esc(t('plan'))}</button>` : ''}</div>`;
+  return `<div class="idea"><span class="idea-ic" style="color:${CAT_COLORS[cat]}">${icon(cat, 18)}</span><div class="idea-col"><button class="idea-main" ${main}><strong>${esc(name)}</strong>${sub ? `<small>${esc(sub)}</small>` : ''}</button></div>${badge}${btn ? `<button class="btn small" ${btn}>${esc(t('plan'))}</button>` : ''}</div>`;
 }
 function renderIdeas(d) {
   const sug = suggestions(d);
@@ -251,7 +271,7 @@ function openDayForm(date) {
 
 // ---------- Cartes de lieux : reco et bouton « Planifier » ----------
 function recoBadge(p) {
-  return p.reco ? `<span class="reco">${icon('activity', 12, true)} ${esc(t('recoBy', { who: p.reco }))}</span>` : '';
+  return p.reco ? `<span class="reco">${esc(t('recoBy', { who: p.reco }))}</span>` : '';
 }
 function planButton(p) {
   const pl = plans().find(x => x.placeId === p.id && x.date && x.status !== 'idea');
@@ -293,7 +313,22 @@ function handleDayAction(a, el, trip) {
       openPlanForm(null, { date: d ? d.date : '', status: el.dataset.status || 'planned' });
       return true;
     }
-    case 'star-plan': set({ star: !(item && item.star) }); return true;
+    case 'move-mode': state.moving = !state.moving; render(); return true;
+    case 'move-card': case 'move-reset': {
+      const d = currentDay(tripDays(trip));
+      let order = [];
+      if (a === 'move-card') {
+        order = d.events.map(Logic.eventKey);
+        const i = order.indexOf(el.dataset.key), j = i + (el.dataset.dir === 'up' ? -1 : 1);
+        if (i < 0 || j < 0 || j >= order.length) return true;
+        [order[i], order[j]] = [order[j], order[i]];
+      }
+      d.doc ? Store.updateSub(trip.id, 'items', d.doc.id, { order }) : Store.addSub(trip.id, 'items', { kind: 'day', date: d.date, order });
+      return true;
+    }
+    case 'note-plan': if (item) openNote(item, 'items'); return true;
+    case 'note-place': if (place) openNote(place, 'places'); return true;
+    case 'star-plan': closeSheet(); set({ star: !(item && item.star) }); return true;
     case 'confirm-idea': if (item) setStage(item, 'chosen'); return true;
     case 'plan-place':
       if (place) { Store.addSub(trip.id, 'items', { kind: 'plan', star: false, ...planFromPlace(place, el.dataset.date) }); toast(t('planAdded')); }

@@ -100,7 +100,8 @@ const ICON_PATHS = {
   beach: 'M4 12a8 8 0 0 1 16 0z M12 12v6a2 2 0 0 0 4 0',
   temple: 'M3 21h18 M5 21v-8 M19 21v-8 M9 21v-8 M15 21v-8 M3 13h18 M12 3l-9 6h18z',
   nature: 'M5 21c.5 -4.5 2.5 -8 7 -10 M9 18c6.218 0 10.5 -3.288 11 -12v-2h-4.014c-9 0 -11.986 4 -12 9c0 1 0 3 2 5h3z',
-  activity: 'M12 17.75l-6.172 3.245l1.179 -6.873l-5 -4.867l6.9 -1l3.086 -6.253l3.086 6.253l6.9 1l-5 4.867l1.179 6.873z',
+  star: 'M12 17.75l-6.172 3.245l1.179 -6.873l-5 -4.867l6.9 -1l3.086 -6.253l3.086 6.253l6.9 1l-5 4.867l1.179 6.873z',
+  activity: 'M15 5l0 2 M15 11l0 2 M15 17l0 2 M5 5h14a2 2 0 0 1 2 2v3a2 2 0 0 0 0 4v3a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2v-3a2 2 0 0 0 0 -4v-3a2 2 0 0 1 2 -2',
   market: 'M6.331 8h11.339a2 2 0 0 1 1.977 2.304l-1.255 8.152a3 3 0 0 1 -2.966 2.544h-6.852a3 3 0 0 1 -2.965 -2.544l-1.255 -8.152a2 2 0 0 1 1.977 -2.304z M9 11v-5a3 3 0 0 1 6 0v5',
 };
 ICON_PATHS.heart = 'M19.5 12.572l-7.5 7.428l-7.5 -7.428a5 5 0 1 1 7.5 -6.566a5 5 0 1 1 7.5 6.572';
@@ -735,10 +736,10 @@ const FILTER_META = {
   area: { icon: 'pin', title: () => t('cityFilter') },
   cat: { icon: 'list', title: () => t('category') },
   fav: { icon: 'heart', title: () => t('favorites') },
-  sort: { icon: 'activity', title: () => t('sortBy') },
+  sort: { icon: 'star', title: () => t('sortBy') },
   airline: { icon: 'flight', title: () => t('airline') },
   stayArea: { icon: 'pin', title: () => t('cityFilter') },
-  staySort: { icon: 'activity', title: () => t('sortBy') },
+  staySort: { icon: 'star', title: () => t('sortBy') },
 };
 function filterPill(dim) {
   const cur = state[dim];
@@ -818,13 +819,13 @@ function placeCard(p) {
     ${img ? `<img class="place-img" src="${esc(img)}" alt="" loading="lazy">` : `<div class="place-img place-img-empty">${icon(c, 24)}</div>`}
     <div class="place-body">
       <div class="place-cat"><span class="dot" style="background:${CAT_COLORS[c]}"></span>${esc(t('cats.' + c))}${ratingHtml(p)}</div>
-      <h3 class="place-name">${esc(p.name)}</h3>
-      ${recoBadge(p)}
+      <div class="place-top"><h3 class="place-name">${esc(p.name)}</h3>${recoBadge(p)}</div>
       ${p.notes ? `<p class="place-notes">${esc(p.notes)}</p>` : ''}
       <div class="place-actions">
-        <button class="mini-btn fav-btn ${mine ? 'on' : ''}" data-action="toggle-fav" data-id="${esc(p.id)}" aria-pressed="${mine}" aria-label="${esc(mine ? t('removeFav') : t('addFav'))}">${icon('heart', 16, mine)} ${esc(t('favorite'))}</button>
+        <button class="mini-btn fav-btn ${mine ? 'on' : ''}" data-action="toggle-fav" data-id="${esc(p.id)}" aria-pressed="${mine}" aria-label="${esc(mine ? t('removeFav') : t('addFav'))}">${icon('heart', 18, mine)}</button>
         ${others.length ? `<span class="fav-others" title="${esc(others.join(', '))}">${icon('heart', 14, true)} ${esc(others.map(firstName).join(', '))}</span>` : ''}
         ${planButton(p)}
+        ${p.notes ? '' : `<button class="mini-btn" data-action="note-place" data-id="${esc(p.id)}">${icon('plus', 14)} ${esc(t('note'))}</button>`}
         ${p.lat != null ? `<a class="mini-btn" href="${esc(mapsUrl(p.lat, p.lng))}" target="_blank" rel="noopener">${icon('pin', 16)} Maps</a>` : ''}
         ${safeUrl(p.link) ? `<a class="mini-btn" href="${esc(safeUrl(p.link))}" target="_blank" rel="noopener">${icon('link', 16)}</a>` : ''}
       </div>

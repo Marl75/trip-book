@@ -94,6 +94,15 @@
   const MOMENT_TIME = { morning: '09:00', afternoon: '14:30', evening: '19:30' };
   const MAX_DAYS = 180;
 
+  // Ordre choisi à la main : les cartes connues échangent leurs places, les nouvelles restent à la leur
+  const eventKey = e => (e.item ? e.type + ':' + e.item.id : '');
+  function applyOrder(list, order) {
+    if (!Array.isArray(order) || !order.length) return list;
+    const known = list.filter(e => order.includes(eventKey(e))).sort((a, b) => order.indexOf(eventKey(a)) - order.indexOf(eventKey(b)));
+    let k = 0;
+    return list.map(e => (order.includes(eventKey(e)) ? known[k++] : e));
+  }
+
   // Un objet par jour : ville, événements dans l'ordre, hôtel de la nuit, idées, propositions.
   // Les vols et hôtels en « proposition » ne font pas partie du programme.
   function buildDays(trip, items, areaOf = i => i.area || '') {
@@ -128,7 +137,7 @@
         if (s.endDate === date) push('checkout', s, '', first && first < '11:00' ? first : '11:00');
         if (s.date === date) push('checkin', s, s.time, last && last > '15:00' ? last : '15:00');
       }
-      ev.sort((a, b) => a.sort.localeCompare(b.sort) || rank[a.type] - rank[b.type] || String(a.item.title || '').localeCompare(String(b.item.title || '')));
+      ev.sort((a, b) => a.sort.localeCompare(b.sort) || rank[a.type] - rank[b.type] || (a.item.rank || 0) - (b.item.rank || 0) || String(a.item.title || '').localeCompare(String(b.item.title || '')));
       const nights = stays.filter(s => covers(s, date));
       const stayOptions = items.filter(i => isStay(i) && i.status === 'option' && covers(i, date) && !decided(i, items));
       const doc = items.filter(i => i.kind === 'day' && i.date === date).sort((a, b) => (a.id < b.id ? -1 : 1))[0] || null;
@@ -137,7 +146,7 @@
       const leaving = stays.find(s => s.endDate === date);
       const city = (doc && doc.city) || nights.map(areaOf).find(Boolean) || (optAreas.length === 1 ? optAreas[0] : '') || (leaving && areaOf(leaving)) || '';
       days.push({
-        date, city, doc, events: ev, nights, stayOptions,
+        date, city, doc, events: applyOrder(ev, doc && doc.order), nights, stayOptions,
         ideas: sortItems(booked.filter(i => i.kind === 'plan' && i.status === 'idea' && i.date === date)),
         // Trajets pas encore choisis ce jour-là, un par question
         pending: routeGroups(items.filter(i => (i.kind === 'flight' || i.kind === 'transfer') && i.status === 'option' && i.date === date && !decided(i, items))),
@@ -208,7 +217,7 @@
     const last = moves.map(r => r.sort).sort().pop() || '';
     groups.forEach(g => rows.push({ type: 'todo', group: g, sort: last > '15:00' ? last + '~' : '15:00' }));
     rows.filter(r => r.type === 'checkin' && r.sort <= last).forEach(r => { r.sort = last + '~'; });
-    return rows.sort((a, b) => (a.sort < b.sort ? -1 : a.sort > b.sort ? 1 : 0));
+    return applyOrder(rows.sort((a, b) => (a.sort < b.sort ? -1 : a.sort > b.sort ? 1 : 0)), d.doc && d.doc.order);
   }
 
   // ---------- Carte ----------
@@ -226,7 +235,7 @@
     return hit ? { lat: hit.k.lat, lng: hit.k.lng, name: hit.k.name } : null;
   }
 
-  const api = { stayGroups, dayRows, stage, rivals, decided, routeGroups, midPoint, findPoint, addDays, sameArea, buildDays, citySegments, dayValue, todayISO, nightsBetween, tripStatus, parseCoords, parsePlaceName, isShortMapsLink, sortItems, groupByArea, normalizeEmail, isEmail };
+  const api = { eventKey, applyOrder, stayGroups, dayRows, stage, rivals, decided, routeGroups, midPoint, findPoint, addDays, sameArea, buildDays, citySegments, dayValue, todayISO, nightsBetween, tripStatus, parseCoords, parsePlaceName, isShortMapsLink, sortItems, groupByArea, normalizeEmail, isEmail };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.Logic = api;
 })(this);
