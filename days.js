@@ -91,7 +91,7 @@ function renderFrise(days) {
       ${blocks.map(b => {
         const d = b.days[0], z = b.days[b.days.length - 1];
         const names = d.ideas.length ? d.ideas.map(p => p.title) : b.free ? suggestions(d).map(p => p.name) : [];
-        const idea = names.length ? `<button class="vr idea-line" data-action="open-day" data-date="${d.date}">${icon('calendar', 20)}<span class="vr-t">${esc((b.rows.length ? '' : t('free') + ' · ') + t('ideasLabel') + ' ' + names.slice(0, 2).join(', '))}${names.length > 2 ? '…' : ''}</span></button>` : !b.rows.length ? `<button class="vr idea-line" data-action="open-day" data-date="${d.date}">${icon('calendar', 20)}<span class="vr-t">${esc(t('free'))}</span></button>` : '';
+        const idea = names.length ? `<button class="idea-strip" data-action="open-day" data-date="${d.date}"><b>${esc((b.rows.length ? '' : t('free') + ' · ') + t('ideasTitle'))}</b><span>${names.slice(0, 3).map(esc).join('<br>')}${names.length > 3 ? `<br>+${names.length - 3}` : ''}</span></button>` : !b.rows.length ? `<button class="vr idea-line" data-action="open-day" data-date="${d.date}">${icon('calendar', 20)}<span class="vr-t">${esc(t('free'))}</span></button>` : '';
         return `<div class="vd ${b.days.some(x => x.date === Logic.todayISO()) ? 'today' : ''}"><button class="vd-date" data-action="open-day" data-date="${d.date}"><b>${num(d)}${z !== d ? '–' + num(z) : ''}</b>${z === d ? `<small>${esc(fmtDate(d.date, { weekday: 'short' }))}</small>` : ''}</button><div class="vd-body">${b.rows.map(tripRow).join('')}${idea}</div></div>`;
       }).join('')}</section>`;
   }).join('')}</div>`;
@@ -196,7 +196,7 @@ function renderIdeas(d) {
   const placeRow = p => ideaRow(placeCat(p), p.name,
     [favsOf(p).length ? '♥ ' + favsOf(p).map(e => e === state.email ? t('you') : firstName(e)).join(', ') : '', typeof p.rating === 'number' ? '★ ' + p.rating : '', p.notes].filter(Boolean).join(' · '),
     `data-action="edit-place" data-id="${esc(p.id)}"`, `data-action="plan-place" data-id="${esc(p.id)}" data-date="${d.date}"`, recoBadge(p));
-  return `<section class="ideas"><h2 class="section-title">${esc(t('ideasTitle'))} <button class="mini-btn" data-action="new-plan" data-status="idea">${icon('plus', 14)} ${esc(t('addIdea'))}</button></h2>
+  return `<section class="ideas maybe"><h2 class="section-title">${esc(t('ideasTitle'))} <button class="mini-btn" data-action="new-plan" data-status="idea">${icon('plus', 14)} ${esc(t('addIdea'))}</button></h2>
     ${d.ideas.map(p => ideaRow(planCat(p), p.title, p.notes, `data-action="edit-plan" data-id="${esc(p.id)}"`, `data-action="confirm-idea" data-id="${esc(p.id)}"`)).join('')}
     ${list.length ? `<p class="ideas-sub">${esc(t('fromPlaces', { city: d.city }))}</p>${list.map(placeRow).join('')}` : ''}
     ${rest > 0 ? `<button class="btn link small" data-action="more-ideas" data-date="${d.date}">${esc(t('moreIdeas', { n: rest, city: d.city }))}</button>` : ''}
