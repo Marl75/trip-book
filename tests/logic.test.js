@@ -77,6 +77,8 @@ eq('une île par titre', ['Koh Phangan - chill day', 'Koh Phangan - snorkeling �
 
 eq('jour de trajet : île d’arrivée', ['Koh Phangan -> Koh Samui', 'Koh Phangan → Koh Samui', 'Koh Phangan -> port'].map(x => L.islandOf(x, ['Koh Samui', 'Koh Phangan'])), ['Koh Samui', 'Koh Samui', 'Koh Phangan']);
 
+eq('jours de transfert', ['Koh Phangan -> Koh Samui', 'Koh Phangan - journée transfert', 'Koh Samui - Chill & temples', ''].map(L.isTransferDay), [true, true, false, false]);
+
 const known = [{ name: 'Koh Samui', lat: 9.5, lng: 100 }, { name: 'Koh', lat: 1, lng: 1 }, { name: 'Hôtel Samui', lat: 2, lng: 2 }];
 eq('trouve une île dans un texte', L.findPoint('Bateau Koh Samui ', known).name, 'Koh Samui');
 eq('nom exact sans accent', L.findPoint('hotel samui', known).name, 'Hôtel Samui');

@@ -20,8 +20,8 @@ function currentDay(days) {
 function cityColors(days) {
   const areas = knownAreas();
   const isle = city => Logic.islandOf(city, areas); // même île, même couleur
-  const cities = [...new Set(days.map(d => d.city).filter(Boolean).map(isle))];
-  return city => (city ? CITY_COLORS[Math.max(0, cities.indexOf(isle(city))) % CITY_COLORS.length] : '#667180');
+  const cities = [...new Set(days.map(d => d.city).filter(c => c && !Logic.isTransferDay(c)).map(isle))];
+  return city => (city && !Logic.isTransferDay(city) ? CITY_COLORS[Math.max(0, cities.indexOf(isle(city))) % CITY_COLORS.length] : '#667180');
 }
 // Jour sans ville : en voyage s'il y a un vol, sinon à définir
 function cityLabel(d) {
@@ -112,7 +112,7 @@ function renderOneDay(days) {
     <button class="day-title" data-action="edit-day" data-date="${d.date}"><small>${esc(t('dayN', { n: i + 1, total: days.length }))} · ${esc(fmtDate(d.date, { weekday: 'long', day: 'numeric', month: 'long' }))}</small><strong>${esc(cityLabel(d))} ${icon('edit', 14)}</strong></button>
     ${nav(days[i + 1], 'next')}</div>${d.doc && d.doc.notes ? `<p class="day-notes">${esc(d.doc.notes)}</p>` : ''}`;
   const n = d.events.length;
-  const tools = n > 1 ? `<div class="mv-bar"><button class="mini-btn ${state.moving ? 'on' : ''}" data-action="move-mode" aria-pressed="${!!state.moving}">${icon('list', 16)} ${esc(t(state.moving ? 'moveDone' : 'moveCards'))}</button>${state.moving && d.doc && d.doc.order && d.doc.order.length ? `<button class="mini-btn" data-action="move-reset">${esc(t('moveReset'))}</button>` : ''}</div>` : '';
+  const tools = n > 1 ? `<div class="mv-bar"><button class="${state.moving ? 'mini-btn on' : 'mv-link'}" data-action="move-mode" aria-pressed="${!!state.moving}">${icon('list', 16)} ${esc(t(state.moving ? 'moveDone' : 'moveCards'))}</button>${state.moving && d.doc && d.doc.order && d.doc.order.length ? `<button class="mini-btn" data-action="move-reset">${esc(t('moveReset'))}</button>` : ''}</div>` : '';
   return strip + head + tools + `<div class="tl">${d.events.map(e => eventRow(e, d)).join('') || `<p class="day-empty">${esc(t('dayEmpty'))}</p>`}${nightRow(d)}</div>` + optionHint(d) + renderIdeas(d);
 }
 

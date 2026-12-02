@@ -96,6 +96,8 @@
     const n = s => ' ' + String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim() + ' ';
     return n(area).trim() !== '' && n(title).includes(n(area));
   }
+  // Jour de transfert, d'après son titre : « A -> B » ou « … transfert »
+  const isTransferDay = title => /->|→|transfer/i.test(String(title || ''));
   // Île d'un titre de jour : la première île connue qu'il cite, sinon le titre lui-même.
   // Jour de trajet (« A -> B ») : l'île d'arrivée, celle où l'on dort.
   function islandOf(title, areas) {
@@ -249,7 +251,7 @@
     return hit ? { lat: hit.k.lat, lng: hit.k.lng, name: hit.k.name } : null;
   }
 
-  const api = { islandOf, inTitle, eventKey, applyOrder, stayGroups, dayRows, stage, rivals, decided, routeGroups, midPoint, findPoint, addDays, sameArea, buildDays, citySegments, dayValue, todayISO, nightsBetween, tripStatus, parseCoords, parsePlaceName, isShortMapsLink, sortItems, groupByArea, normalizeEmail, isEmail };
+  const api = { isTransferDay, islandOf, inTitle, eventKey, applyOrder, stayGroups, dayRows, stage, rivals, decided, routeGroups, midPoint, findPoint, addDays, sameArea, buildDays, citySegments, dayValue, todayISO, nightsBetween, tripStatus, parseCoords, parsePlaceName, isShortMapsLink, sortItems, groupByArea, normalizeEmail, isEmail };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.Logic = api;
 })(this);
