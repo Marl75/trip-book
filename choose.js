@@ -45,7 +45,7 @@ function decideList(list, card) {
 }
 // Vols et transferts : un bloc par trajet et par jour
 function renderRoutes(list) {
-  return Logic.routeGroups(list).map(g => `<section class="section"><h2 class="section-title">${icon(g.items[0].kind === 'flight' ? 'flight' : MODE_ICON[g.items[0].mode] || 'car', 18)} ${esc(g.title)} <span class="count">${esc(fmtDate(g.date) || t('undated'))}</span></h2>${decideList(favsFirst(g.items), itemCard)}</section>`).join('');
+  return Logic.routeGroups(list).map(g => `<section class="section"><h2 class="section-title">${icon(g.items[0].kind === 'flight' ? 'flight' : MODE_ICON[g.items[0].mode] || 'car', 18)} ${esc(g.title)} <span class="count">${esc(fmtDate(g.date) || t('undated'))}</span></h2>${decideList(g.items, itemCard)}</section>`).join('');
 }
 
 // ---------- Fiche à lire ----------

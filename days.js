@@ -68,7 +68,7 @@ function rowOptions(items) {
 function pickRow(i) {
   const main = i.kind === 'stay' ? i.title : [i.time, i.arrTime].filter(Boolean).join(' → ') || itemTitle(i);
   const score = i.kind === 'stay' && stayScore(i) != null ? '★ ' + String(stayScore(i)).replace('.', currentLang === 'fr' ? ',' : '.') : '';
-  const fav = favsOf(i).length ? '♥ ' + favsOf(i).map(e => e === state.email ? t('you') : firstName(e)).join(', ') : '';
+  const fav = i.kind !== 'flight' && favsOf(i).length ? '♥ ' + favsOf(i).map(e => e === state.email ? t('you') : firstName(e)).join(', ') : '';
   return `<div class="pk"><button class="pk-main" data-action="edit-item" data-id="${esc(i.id)}"><strong>${esc(main)}</strong><small>${esc([i.airline || i.company, score, i.price, fav].filter(Boolean).join(' · '))}</small></button><button class="btn small primary" data-action="set-stage" data-id="${esc(i.id)}" data-to="chosen">${esc(t('choose'))}</button></div>`;
 }
 function renderFrise(days) {
@@ -112,7 +112,7 @@ function renderOneDay(days) {
     <button class="day-title" data-action="edit-day" data-date="${d.date}"><small>${esc(t('dayN', { n: i + 1, total: days.length }))} · ${esc(fmtDate(d.date, { weekday: 'long', day: 'numeric', month: 'long' }))}</small><strong>${esc(cityLabel(d))} ${icon('edit', 14)}</strong></button>
     ${nav(days[i + 1], 'next')}</div>${d.doc && d.doc.notes ? `<p class="day-notes">${esc(d.doc.notes)}</p>` : ''}`;
   const n = d.events.length;
-  const tools = n > 1 ? `<div class="mv-bar"><button class="${state.moving ? 'mini-btn on' : 'mv-link'}" data-action="move-mode" aria-pressed="${!!state.moving}">${icon('list', 16)} ${esc(t(state.moving ? 'moveDone' : 'moveCards'))}</button>${state.moving && d.doc && d.doc.order && d.doc.order.length ? `<button class="mini-btn" data-action="move-reset">${esc(t('moveReset'))}</button>` : ''}</div>` : '';
+  const tools = `<div class="mv-bar"><h2 class="section-title">${esc(t('programme'))}</h2>${n > 1 ? `<button class="${state.moving ? 'mini-btn on' : 'mv-link'}" data-action="move-mode" aria-pressed="${!!state.moving}">${icon('list', 16)} ${esc(t(state.moving ? 'moveDone' : 'moveCards'))}</button>${state.moving && d.doc && d.doc.order && d.doc.order.length ? `<button class="mini-btn" data-action="move-reset">${esc(t('moveReset'))}</button>` : ''}` : ''}</div>`;
   return strip + head + tools + `<div class="tl">${d.events.map(e => eventRow(e, d)).join('') || `<p class="day-empty">${esc(t('dayEmpty'))}</p>`}${nightRow(d)}</div>` + optionHint(d) + renderIdeas(d);
 }
 

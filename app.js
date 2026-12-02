@@ -539,9 +539,9 @@ function renderEssentials() {
         return `<section class="section"><h2 class="section-title">${icon('pin', 18)} ${esc(area)} <span class="count">${list.length}</span>${booked ? `<span class="booked-badge">${icon('check', 14)} ${esc(t('bookedN', { n: booked }))}</span>` : ''}</h2>${decideList(sorted, itemCard)}</section>`;
       }).join('');
     }
-    const shownItems = kind === 'flight' ? all.filter(inFav) : all;
+    const shownItems = all;
     if (kind === 'transfer' && onMap()) return tabs + viewBar('') + renderMapView(currentTrip());
-    body = (kind === 'flight' ? filterBar(['airline', 'fav']) : kind === 'transfer' ? viewBar('') : '')
+    body = (kind === 'flight' ? filterBar(['airline']) : kind === 'transfer' ? viewBar('') : '')
       + (kind === 'flight' || kind === 'transfer' ? renderRoutes(shownItems) : section(ic, t(KIND_SECTION[kind]), favsFirst(shownItems)));
   }
   return tabs + body;
@@ -600,7 +600,7 @@ function itemCard(item) {
       <div class="route"><span class="route-end">${esc(item.from || '—')}</span><span class="route-line">${icon('flight', 16)}</span><span class="route-end right">${esc(item.to || '—')}</span></div>
       ${item.time || item.arrTime ? `<div class="route-times"><span>${esc(item.time || '')}</span><span>${esc(item.arrTime || '')}${plus ? ` <sup>+${plus}</sup>` : ''}</span></div>` : ''}
       <div class="flight-sum"><span class="card-meta">${esc(item.airline || '')}</span>${item.price ? `<span class="price-row">${esc(item.price)}</span>` : ''}</div>
-      ${statusButtons(item, true)}${favRow(item, 'toggle-item-fav')}
+      ${statusButtons(item, true)}
       ${details}
       <div class="details-toggle">${esc(opened ? t('hideDetails') : t('details'))} ${icon('back', 14)}</div></article>`;
   }
