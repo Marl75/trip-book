@@ -96,8 +96,11 @@
     const n = s => ' ' + String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim() + ' ';
     return n(area).trim() !== '' && n(title).includes(n(area));
   }
-  // Île d'un titre de jour : la première île connue qu'il cite, sinon le titre lui-même
+  // Île d'un titre de jour : la première île connue qu'il cite, sinon le titre lui-même.
+  // Jour de trajet (« A -> B ») : l'île d'arrivée, celle où l'on dort.
   function islandOf(title, areas) {
+    const end = String(title || '').split(/->|→/).pop();
+    if (end !== title && areas.some(a => inTitle(end, a))) return islandOf(end, areas);
     const at = a => flat(title).indexOf(flat(a));
     const hit = areas.filter(a => inTitle(title, a)).sort((a, b) => at(a) - at(b) || b.length - a.length)[0];
     return hit || title;
