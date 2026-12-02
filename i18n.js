@@ -110,7 +110,7 @@ const I18N = {
     ideasTitle: 'Ideas', ideasLabel: 'Ideas:', addIdea: 'Add an idea', plan: 'Plan', planned: 'Planned', idea: 'Idea', planAdded: 'Added to the day', fromPlaces: 'From your places in {city}', moreIdeas: 'See more places in {city} ({n})', noIdeas: 'No ideas for this day.', noCityIdeas: 'Set the day’s city (above) to see the places you saved there.',
     addActivity: 'Add an activity', activityName: 'Activity, or a place from your list', moment: 'Time of day', anyTime: 'Any time', moments: { morning: 'Morning', afternoon: 'Afternoon', evening: 'Evening' }, exactTime: 'Exact time', star: 'Highlight', unstar: 'Remove highlight',
     city: 'City', cityHint: 'Leave empty to use the hotel’s city.', outside: 'No date, or outside the trip',
-    reco: 'Recommended by', recoPh: 'Lonely Planet, a friend…', recoBy: '{who} pick',
+    reco: 'Recommended by', recoPh: 'Lonely Planet, a friend…', recoBy: '{who}’s reco',
     flights: 'Flights', stays: 'Stays', transfers: 'Transfers', notes: 'Notes',
     essTabs: { flight: 'Flights', stay: 'Hotels', transfer: 'Transfers', note: 'Notes' },
     addKind: { flight: 'Add a flight', stay: 'Add a hotel', transfer: 'Add a transfer', note: 'Add a note' },
