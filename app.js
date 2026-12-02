@@ -393,12 +393,16 @@ function render() {
     $('#app').innerHTML = '';
     return;
   }
-  if (state.map) {
+  // PC : la carte à côté de la liste n'est pas recréée à chaque changement
+  const kept = trip && split() && state.map && state.mapKey === mapKey() ? $('#trip-map') : null;
+  if (state.map && !kept) {
     if (state.mapTouched) state.mapView = { center: state.map.getCenter(), zoom: state.map.getZoom() };
-    state.map.stop(); state.map.remove(); state.map = null;
+    state.map.stop(); state.map.remove(); state.map = null; state.mapHover = null;
   }
+  $('#app').classList.toggle('in-trip', !!trip);
   $('#app').innerHTML = (DEMO ? demoBanner() : '') + (trip ? renderTrip(trip) : renderHome());
-  if (trip && onMap()) mountTripMap(trip);
+  if (kept) { $('#trip-map').replaceWith(kept); mountTripMap(trip, true); }
+  else if (trip && (onMap() || split())) mountTripMap(trip);
   if (trip && state.tab === 'days') scrollStrip();
 }
 
@@ -459,8 +463,9 @@ function renderTrip(trip) {
   else if (state.tab === 'days') body = renderDays(trip);
   else body = renderPlaces();
   const fabLabel = state.tab === 'essentials' ? t('addKind.' + state.ess) : state.tab === 'days' ? t('addActivity') : t('addPlace');
+  if (split()) body = `<div class="split-list">${body}${renderMissing(mapData(trip, screenKey()).missing)}</div><aside class="split-map">${renderSplitMap()}</aside>`;
   return `
-    <div class="hero ${onMap() || state.tab === 'days' ? 'compact' : ''}">
+    <div class="trip-side"><div class="hero ${onMap() || state.tab === 'days' ? 'compact' : ''}">
       ${coverHtml(trip, 'hero-img')}
       <div class="hero-actions">
         <a class="icon-btn glass" href="#/" aria-label="${esc(t('back'))}">${icon('back')}</a>
@@ -484,8 +489,8 @@ function renderTrip(trip) {
     </div>
     <nav class="tabs" role="tablist">
       ${tabs.map(([k, ic, label]) => `<a role="tab" aria-selected="${state.tab === k}" class="tab ${state.tab === k ? 'active' : ''}" href="#/trip/${encodeURIComponent(trip.id)}/${k}">${icon(ic, 18)}<span>${esc(label)}</span></a>`).join('')}
-    </nav>
-    <div class="page tab-page ${onMap() ? 'map-page' : ''}">${body}</div>
+    </nav></div>
+    <div class="page tab-page ${onMap() ? 'map-page' : ''} ${split() ? 'split' : ''}">${body}</div>
     ${onMap() ? '' : `<button class="fab ${state.tab === 'days' ? 'mini' : ''}" aria-label="${esc(fabLabel)}" data-action="${state.tab === 'essentials' ? 'new-item' : state.tab === 'days' ? 'new-plan' : 'add-place'}" data-kind="${state.ess}">${icon('plus')} <span>${esc(fabLabel)}</span></button>`}`;
 }
 
@@ -557,7 +562,8 @@ function linkRow(item) {
 function stayGallery(item) {
   const list = (Array.isArray(item.photos) && item.photos.length ? item.photos : [item.photo]).map(safeImg).filter(Boolean);
   if (!list.length) return '';
-  return `<div class="stay-gallery">${list.map(u => `<img src="${esc(u)}" alt="" loading="lazy">`).join('')}</div>`
+  const nav = (dir, label) => `<button class="gal-nav ${dir}" data-action="gallery" data-dir="${dir}" aria-label="${esc(label)}">${icon('back', 18)}</button>`;
+  return `<div class="gal"><div class="stay-gallery">${list.map(u => `<img src="${esc(u)}" alt="" loading="lazy">`).join('')}</div>${list.length > 1 ? nav('prev', t('prevPhoto')) + nav('next', t('nextPhoto')) : ''}</div>`
     + (list.length > 1 ? `<div class="gallery-count">${icon('photo', 14)} ${list.length}</div>` : '');
 }
 // Bouton ♥ personnel + cœurs des autres membres
@@ -757,7 +763,7 @@ function filterBar(dims) {
   return `<div class="filter-bar" role="toolbar" aria-label="${esc(t('filters'))}">${shown.map(filterPill).join('')}
     ${any ? `<button class="fclear" data-action="filter-clear" data-dims="${shown.join(',')}">${esc(t('filterClear'))}</button>` : ''}</div>`;
 }
-function openFilterSheet(dim) {
+function openFilterSheet(dim, anchor) {
   const cur = state[dim];
   const body = `<div class="opt-list">${filterOptions(dim).map(o => `
     <button class="opt ${o.v === cur ? 'on' : ''}" data-action="filter-set" data-dim="${dim}" data-v="${esc(o.v)}" aria-pressed="${o.v === cur}">
@@ -767,6 +773,12 @@ function openFilterSheet(dim) {
       <span class="opt-check">${o.v === cur ? icon('check', 18) : ''}</span>
     </button>`).join('')}</div>`;
   openSheet(FILTER_META[dim].title(), body);
+  if (wide() && anchor) { // PC : menu déroulant sous la pastille
+    const r = anchor.getBoundingClientRect(), s = $('#sheet');
+    s.classList.add('popover'); $('#sheet-backdrop').classList.add('clear');
+    s.style.setProperty('--px', Math.min(r.left, innerWidth - 336) + 'px');
+    s.style.setProperty('--py', Math.max(8, Math.min(r.bottom + 6, innerHeight - 320)) + 'px');
+  }
 }
 function setFilter(dim, v) {
   state[dim] = v;
@@ -849,7 +861,8 @@ function closeSheet() {
   sheetCleanup = null;
   const sheet = $('#sheet');
   if (!sheet) return;
-  sheet.classList.remove('open');
+  sheet.classList.remove('open', 'popover');
+  $('#sheet-backdrop').classList.remove('clear');
   sheet.classList.add('hidden');
   sheet.innerHTML = '';
   $('#sheet-backdrop').classList.add('hidden');
@@ -1350,6 +1363,7 @@ document.addEventListener('click', e => {
   if (handleMapAction(a, el) || handleChooseAction(a, el, trip) || handleDayAction(a, el, trip)) return;
   switch (a) {
     case 'close-sheet': closeSheet(); break;
+    case 'gallery': { const g = el.parentElement.querySelector('.stay-gallery'); g.scrollBy({ left: (el.dataset.dir === 'next' ? 1 : -1) * g.clientWidth, behavior: 'smooth' }); break; }
     case 'menu': openMenu(); break;
     case 'logout': closeSheet(); logout(); break;
     case 'toggle-lang': setLang(currentLang === 'fr' ? 'en' : 'fr'); closeSheet(); render(); break;
@@ -1377,7 +1391,7 @@ document.addEventListener('click', e => {
       if (p && trip) Store.updateSub(trip.id, 'places', p.id, { done: !p.done });
       break;
     }
-    case 'filter-open': openFilterSheet(el.dataset.dim); break;
+    case 'filter-open': openFilterSheet(el.dataset.dim, el); break;
     case 'filter-set': setFilter(el.dataset.dim, el.dataset.v); closeSheet(); render(); break;
     case 'filter-clear': el.dataset.dims.split(',').filter(d => d !== 'sort' && d !== 'staySort').forEach(d => setFilter(d, 'all')); render(); break;
     case 'cat': state.cat = el.dataset.cat; render(); break;

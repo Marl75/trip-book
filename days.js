@@ -302,7 +302,8 @@ function handleDayAction(a, el, trip) {
       state.day = el.dataset.date;
       state.daysView = 'one'; resetMap();
       render();
-      if (fromAll) { const band = $('.band'); window.scrollTo(0, Math.min(window.scrollY, band.offsetTop + band.offsetHeight)); }
+      if (fromAll && wide()) window.scrollTo(0, 0);
+      else if (fromAll) { const band = $('.band'); window.scrollTo(0, Math.min(window.scrollY, band.offsetTop + band.offsetHeight)); }
       return true;
     }
     case 'row-toggle': state.openRow = state.openRow === el.dataset.key ? null : el.dataset.key; render(); return true;
