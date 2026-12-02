@@ -1,0 +1,273 @@
+// ============================================================
+// Onglet « Jours » : frise du séjour et programme de chaque jour.
+// Les vols, hôtels et transferts viennent de l'onglet Essentiel (rien à ressaisir).
+// Activités et idées : items kind 'plan'. Ville / note d'un jour : items kind 'day'.
+// ============================================================
+
+const CITY_COLORS = ['#1D5FA8', '#0F7568', '#B0501C', '#7A4680', '#56731F', '#A33B55'];
+const MOMENTS = ['morning', 'afternoon', 'evening'];
+const SUGGEST_MAX = 4;
+
+const plans = () => state.items.filter(i => i.kind === 'plan');
+const bookedItems = () => state.items.filter(i => i.status !== 'option');
+const planCat = p => (CATEGORIES.includes(p.category) ? p.category : 'other');
+const tripDays = trip => Logic.buildDays(trip, state.items, stayArea);
+
+function currentDay(days) {
+  const want = state.day || Logic.todayISO();
+  return days.find(d => d.date === want) || days[0] || null;
+}
+function cityColors(days) {
+  const cities = [...new Set(days.map(d => d.city).filter(Boolean))];
+  return city => (city ? CITY_COLORS[cities.indexOf(city) % CITY_COLORS.length] : '#667180');
+}
+// Jour sans ville : en voyage s'il y a un vol, sinon à définir
+function cityLabel(d) {
+  return d.city || (d.events.some(e => e.type === 'flight' || e.type === 'arrival') ? t('traveling') : t('cityTodo'));
+}
+
+function renderDays(trip) {
+  const days = tripDays(trip);
+  if (!days.length) return `<div class="empty small"><p>${esc(t('daysNoDates'))}</p><button class="btn primary" data-action="edit-trip">${icon('edit', 18)} ${esc(t('editTrip'))}</button></div>`;
+  const seg = v => `<button class="dseg ${state.daysView === v ? 'on' : ''}" data-action="days-view" data-v="${v}" aria-pressed="${state.daysView === v}">${esc(t(v === 'all' ? 'daysAll' : 'daysOne'))}</button>`;
+  return `<div class="dsegs">${seg('all')}${seg('one')}</div>` + (state.daysView === 'all' ? renderFrise(days) : renderOneDay(days)) + renderOutside(days);
+}
+
+// ---------- Frise de tout le séjour ----------
+function dayIcons(d) {
+  return [...new Set(d.events.map(e => e.type === 'flight' || e.type === 'arrival' ? 'flight' : e.type === 'transfer' ? (MODE_ICON[e.item.mode] || 'car') : null).filter(Boolean))];
+}
+function friseRow(d) {
+  const all = d.events.filter(e => e.type === 'plan').map(e => e.item);
+  const stars = all.filter(p => p.star);
+  const shown = (stars.length ? stars : all).slice(0, 3);
+  const icons = dayIcons(d);
+  let text;
+  if (shown.length) {
+    text = shown.map(p => `<span class="fr-act ${p.star ? 'star' : ''}">${p.star ? icon('activity', 14, true) : `<span class="dot" style="background:${CAT_COLORS[planCat(p)]}"></span>`}${esc(p.title)}</span>`).join('')
+      + (all.length > shown.length ? `<span class="fr-more">+${all.length - shown.length}</span>` : '');
+  } else if (d.ideas.length) text = `<span class="fr-idea">${esc(t('ideasLabel'))} ${esc(d.ideas.slice(0, 3).map(p => p.title).join(', '))}</span>`;
+  else text = `<span class="fr-free">${esc(icons.length ? t('travelDay') : t('freeDay'))}</span>`;
+  return `<button class="fr-day ${d.date === Logic.todayISO() ? 'today' : ''}" data-action="open-day" data-date="${d.date}">
+    <span class="fr-date"><b>${esc(fmtDate(d.date, { day: 'numeric' }))}</b>${esc(fmtDate(d.date, { weekday: 'short' }))}</span>
+    <span class="fr-node ${all.length ? 'full' : ''}"></span>
+    <span class="fr-body">${text}</span>
+    <span class="fr-icons">${icons.map(i => icon(i, 16)).join('')}</span></button>`;
+}
+function renderFrise(days) {
+  const color = cityColors(days);
+  return `<div class="frise">${Logic.citySegments(days, cityLabel).map(s => {
+    const stays = [...new Set(s.days.flatMap(d => d.nights.map(n => n.title)))];
+    return `<section class="fr-seg" style="--c:${color(s.days[0].city)}">
+      <header class="fr-head"><h2>${esc(s.label)}</h2><span>${esc(t(s.days.length > 1 ? 'nDays' : 'nDay', { n: s.days.length }))}</span></header>
+      ${stays.length ? `<div class="fr-stay">${icon('stay', 16)} ${esc(stays.join(', '))}</div>` : ''}
+      ${s.days.map(friseRow).join('')}</section>`;
+  }).join('')}</div>`;
+}
+
+// ---------- Un jour ----------
+function renderOneDay(days) {
+  const d = currentDay(days);
+  const i = days.indexOf(d);
+  const color = cityColors(days);
+  const today = Logic.todayISO();
+  const strip = `<div class="strip" id="day-strip">${days.map(x => `<button class="st-day ${x === d ? 'on' : ''} ${x.date === today ? 'today' : ''}" style="--c:${color(x.city)}" data-action="open-day" data-date="${x.date}" aria-pressed="${x === d}" aria-label="${esc(fmtDate(x.date) + ', ' + cityLabel(x))}"><span>${esc(fmtDate(x.date, { weekday: 'short' }))}</span><b>${esc(fmtDate(x.date, { day: 'numeric' }))}</b><i class="${x.events.some(e => e.type === 'plan') ? 'full' : ''}"></i></button>`).join('')}</div>`;
+  const nav = (x, dir) => x ? `<button class="icon-btn ${dir}" data-action="open-day" data-date="${x.date}" aria-label="${esc(t(dir === 'prev' ? 'prevDay' : 'nextDay'))}">${icon('back')}</button>` : '<span class="icon-btn"></span>';
+  const head = `<div class="day-head" style="--c:${color(d.city)}">${nav(days[i - 1], 'prev')}
+    <button class="day-title" data-action="edit-day" data-date="${d.date}"><small>${esc(t('dayN', { n: i + 1, total: days.length }))} · ${esc(fmtDate(d.date, { weekday: 'long', day: 'numeric', month: 'long' }))}</small><strong>${esc(cityLabel(d))} ${icon('edit', 14)}</strong></button>
+    ${nav(days[i + 1], 'next')}</div>${d.doc && d.doc.notes ? `<p class="day-notes">${esc(d.doc.notes)}</p>` : ''}`;
+  return strip + head + `<div class="tl">${d.events.map(eventRow).join('') || `<p class="day-empty">${esc(t('dayEmpty'))}</p>`}${nightRow(d)}</div>` + optionHint(d) + renderIdeas(d);
+}
+
+function eventRow(e) {
+  const it = e.item;
+  const isPlan = e.type === 'plan';
+  let ic = 'stay', title = '', sub = [], color = '#0E2E54';
+  if (e.type === 'flight') {
+    const plus = dayDiff(it.date, it.arrDate);
+    ic = 'flight'; title = `${it.from || '—'} → ${it.to || '—'}`;
+    sub = [it.airline, it.number, it.terminal && `${t('terminal')} ${it.terminal}`, it.arrTime && t('arrivesAt', { time: it.arrTime }) + (plus ? ` +${plus}` : '')];
+  } else if (e.type === 'arrival') {
+    ic = 'flight'; title = t('landing', { to: it.to || '' }); sub = [it.airline, it.number];
+  } else if (e.type === 'transfer') {
+    ic = MODE_ICON[it.mode] || 'car'; title = `${it.from || '—'} → ${it.to || '—'}`; sub = [t('modes.' + (it.mode || 'other')), it.company];
+  } else if (isPlan) {
+    ic = planCat(it); color = CAT_COLORS[ic]; title = it.title; sub = [it.area];
+  } else {
+    title = t(e.type === 'checkin' ? 'checkinAt' : 'checkoutAt', { name: it.title || '' }); sub = [it.address];
+  }
+  sub = sub.filter(Boolean);
+  const time = e.time || (isPlan && MOMENTS.includes(it.moment) ? t('moments.' + it.moment) : '');
+  const place = isPlan ? planPlace(it) : null;
+  const brief = e.type === 'arrival' || e.type === 'checkout'; // déjà détaillé plus tôt
+  const where = e.type === 'checkin' ? it : place;
+  const maps = where && (where.lat != null || where.address) ? mapsUrl(where.lat, where.lng, where.address) : '';
+  const site = brief ? '' : safeUrl(it.link);
+  const links = [maps && `<a class="pill-link" href="${esc(maps)}" target="_blank" rel="noopener">${icon('pin', 16)} Maps</a>`,
+    site && `<a class="pill-link" href="${esc(site)}" target="_blank" rel="noopener">${icon('link', 16)} ${esc(t('openLink'))}</a>`].filter(Boolean).join('');
+  return `<div class="tl-row"><div class="tl-time ${e.time ? '' : 'word'}">${esc(time)}</div><div class="tl-ic" style="background:${color}">${icon(ic, 16)}</div>
+    <div class="tl-body ${isPlan ? 'is-plan' : ''}">${place ? recoBadge(place) : ''}<button class="tl-main" data-action="${isPlan ? 'edit-plan' : 'edit-item'}" data-id="${esc(it.id)}"><strong>${esc(title)}</strong>${sub.length ? `<small>${esc(sub.join(' · '))}</small>` : ''}${it.notes && !brief ? `<span class="tl-notes">${esc(it.notes)}</span>` : ''}</button>
+    ${isPlan ? `<button class="icon-btn star-btn ${it.star ? 'on' : ''}" data-action="star-plan" data-id="${esc(it.id)}" aria-pressed="${!!it.star}" aria-label="${esc(t(it.star ? 'unstar' : 'star'))}">${icon('activity', 18, !!it.star)}</button>` : ''}
+    ${brief ? '' : refRow(it.ref)}${links ? `<div class="link-row">${links}</div>` : ''}</div></div>`;
+}
+function nightRow(d) {
+  return d.nights.map(n => `<div class="tl-row night"><div class="tl-time word">${esc(t('nightWord'))}</div><div class="tl-ic">${icon('stay', 16)}</div><div class="tl-body"><button class="tl-main" data-action="edit-item" data-id="${esc(n.id)}"><strong>${esc(n.title)}</strong></button></div></div>`).join('');
+}
+// Vols et hôtels encore en proposition : rappel, sans les mélanger au programme
+function optionHint(d) {
+  const line = (kind, n) => n ? `<button class="opt-hint" data-action="see-options" data-kind="${kind}">${icon(kind, 16)} ${esc(t(kind + (n > 1 ? 'OptsPl' : 'Opts'), { n }))}</button>` : '';
+  return line('flight', d.flightOptions.length) + (d.nights.length ? '' : line('stay', d.stayOptions.length));
+}
+
+// ---------- Idées ----------
+function planPlace(p) { return p.placeId ? state.places.find(x => x.id === p.placeId) || null : null; }
+function suggestions(d) {
+  if (!d.city) return [];
+  const used = new Set(plans().map(p => p.placeId).filter(Boolean));
+  return state.places.filter(p => Logic.sameArea(p.area, d.city) && !p.done && !used.has(p.id))
+    .sort((a, b) => favRank(b) - favRank(a) || Number(!!b.reco) - Number(!!a.reco) || (b.rating ?? -1) - (a.rating ?? -1) || (a.name || '').localeCompare(b.name || ''));
+}
+function ideaRow(cat, name, sub, main, btn, badge = '') {
+  return `<div class="idea"><span class="idea-ic" style="color:${CAT_COLORS[cat]}">${icon(cat, 18)}</span><div class="idea-col">${badge}<button class="idea-main" ${main}><strong>${esc(name)}</strong>${sub ? `<small>${esc(sub)}</small>` : ''}</button></div>${btn ? `<button class="btn small" ${btn}>${esc(t('plan'))}</button>` : ''}</div>`;
+}
+function renderIdeas(d) {
+  const sug = suggestions(d);
+  const open = state.moreIdeas === d.date;
+  const hasPlan = d.events.some(e => e.type === 'plan');
+  const list = open ? sug : hasPlan ? [] : sug.slice(0, SUGGEST_MAX); // journée vide : on propose d'office
+  const rest = sug.length - list.length;
+  const placeRow = p => ideaRow(placeCat(p), p.name,
+    [favsOf(p).length ? '♥ ' + favsOf(p).map(e => e === state.email ? t('you') : firstName(e)).join(', ') : '', typeof p.rating === 'number' ? '★ ' + p.rating : '', p.notes].filter(Boolean).join(' · '),
+    `data-action="edit-place" data-id="${esc(p.id)}"`, `data-action="plan-place" data-id="${esc(p.id)}" data-date="${d.date}"`, recoBadge(p));
+  return `<section class="ideas"><h2 class="section-title">${esc(t('ideasTitle'))} <button class="mini-btn" data-action="new-plan" data-status="idea">${icon('plus', 14)} ${esc(t('addIdea'))}</button></h2>
+    ${d.ideas.map(p => ideaRow(planCat(p), p.title, p.notes, `data-action="edit-plan" data-id="${esc(p.id)}"`, `data-action="confirm-idea" data-id="${esc(p.id)}"`)).join('')}
+    ${list.length ? `<p class="ideas-sub">${esc(t('fromPlaces', { city: d.city }))}</p>${list.map(placeRow).join('')}` : ''}
+    ${rest > 0 ? `<button class="btn link small" data-action="more-ideas" data-date="${d.date}">${esc(t('moreIdeas', { n: rest, city: d.city }))}</button>` : ''}
+    ${!d.ideas.length && !sug.length ? `<p class="day-empty">${esc(t(d.city ? 'noIdeas' : 'noCityIdeas'))}</p>` : ''}</section>`;
+}
+
+// Rien ne disparaît : ce qui n'a pas de date, ou une date hors du voyage, reste visible en bas
+function renderOutside(days) {
+  const ok = new Set(days.map(d => d.date));
+  const inTrip = i => ok.has(i.date) || (i.kind === 'stay' && days.some(d => d.nights.some(n => n.id === i.id)));
+  const list = Logic.sortItems(bookedItems().filter(i => ['plan', 'flight', 'stay', 'transfer'].includes(i.kind) && !inTrip(i)));
+  if (!list.length) return '';
+  const row = i => ideaRow(i.kind === 'plan' ? planCat(i) : 'other', i.title || `${i.from || '—'} → ${i.to || '—'}`, fmtDate(i.date) || t('undated'), `data-action="${i.kind === 'plan' ? 'edit-plan' : 'edit-item'}" data-id="${esc(i.id)}"`);
+  return `<section class="ideas"><h2 class="section-title">${esc(t('outside'))}</h2>${list.map(row).join('')}</section>`;
+}
+
+// ---------- Formulaires ----------
+function dayOptions(days, value) {
+  const opts = [['', t('undated')], ...days.map(d => [d.date, `${fmtDate(d.date)} · ${cityLabel(d)}`])];
+  if (value && !days.some(d => d.date === value)) opts.push([value, fmtDate(value)]);
+  return opts;
+}
+function openPlanForm(plan, preset = {}) {
+  const trip = currentTrip();
+  const values = plan || preset;
+  openForm({
+    title: plan ? plan.title : t(preset.status === 'idea' ? 'addIdea' : 'addActivity'),
+    fields: [
+      { name: 'title', label: t('activityName'), required: true, list: 'plan-places' },
+      { name: 'status', label: t('status'), type: 'select', options: [['planned', t('planned')], ['idea', t('idea')]], half: true },
+      { name: 'date', label: t('day'), type: 'select', options: dayOptions(tripDays(trip), values.date), half: true },
+      { name: 'moment', label: t('moment'), type: 'select', options: [['', t('anyTime')], ...MOMENTS.map(m => [m, t('moments.' + m)])], half: true },
+      { name: 'time', label: t('exactTime'), type: 'time', half: true },
+      { name: 'category', label: t('category'), type: 'cats' },
+      { name: 'ref', label: t('bookingRef'), half: true },
+      { name: 'link', label: t('link'), type: 'url', ph: t('linkPh'), half: true },
+      { name: 'notes', label: t('notesField'), type: 'textarea' },
+    ],
+    values: { status: 'planned', category: 'activity', ...values },
+    datalist: { id: 'plan-places', options: state.places.map(p => p.name).filter(Boolean).sort() },
+    onSave: data => {
+      // Le nom d'un lieu de la liste relie l'activité à ce lieu (Maps, catégorie, plus proposé en idée)
+      const named = state.places.find(p => (p.name || '').trim().toLowerCase() === data.title.toLowerCase());
+      const linked = state.places.find(p => p.id === values.placeId);
+      const place = linked && data.title === values.title ? linked : named;
+      data.placeId = place ? place.id : '';
+      data.area = place ? place.area || '' : '';
+      if (place && place.id !== values.placeId) data.category = placeCat(place);
+      if (data.date) state.day = data.date;
+      if (plan) Store.updateSub(trip.id, 'items', plan.id, data);
+      else Store.addSub(trip.id, 'items', { kind: 'plan', star: false, ...data });
+    },
+    onDelete: plan ? () => Store.deleteSub(trip.id, 'items', plan.id) : null
+  });
+}
+function planFromPlace(p, date) {
+  return { title: p.name, date, status: 'planned', category: placeCat(p), placeId: p.id, area: p.area || '', notes: '', moment: '', time: '' };
+}
+function openDayForm(date) {
+  const trip = currentTrip();
+  const d = tripDays(trip).find(x => x.date === date);
+  if (!d) return;
+  openForm({
+    title: fmtDate(date),
+    fields: [
+      { name: 'city', label: t('city'), ph: d.city, hint: t('cityHint'), list: 'areas-list' },
+      { name: 'notes', label: t('notesField'), type: 'textarea' },
+    ],
+    values: d.doc || {},
+    datalist: { id: 'areas-list', options: knownAreas().sort() },
+    onSave: data => d.doc ? Store.updateSub(trip.id, 'items', d.doc.id, data) : Store.addSub(trip.id, 'items', { kind: 'day', date, ...data })
+  });
+}
+
+// ---------- Cartes de lieux : reco et bouton « Planifier » ----------
+function recoBadge(p) {
+  return p.reco ? `<span class="reco">${icon('activity', 12, true)} ${esc(t('recoBy', { who: p.reco }))}</span>` : '';
+}
+function planButton(p) {
+  const pl = plans().find(x => x.placeId === p.id && x.date && x.status !== 'idea');
+  return pl ? `<button class="mini-btn on" data-action="edit-plan" data-id="${esc(pl.id)}">${icon('calendar', 16)} ${esc(fmtDate(pl.date))}</button>`
+    : `<button class="mini-btn" data-action="plan-place-form" data-id="${esc(p.id)}">${icon('calendar', 16)} ${esc(t('plan'))}</button>`;
+}
+
+// Garde le jour choisi visible dans la bande de dates
+function scrollStrip() {
+  const strip = $('#day-strip'), on = strip && $('.on', strip);
+  if (on) strip.scrollLeft = on.offsetLeft - strip.offsetLeft - strip.clientWidth / 2 + on.clientWidth / 2;
+}
+
+// Renvoie true si l'action a été traitée ici
+function handleDayAction(a, el, trip) {
+  if (!trip) return false;
+  const item = state.items.find(x => x.id === el.dataset.id);
+  const place = state.places.find(x => x.id === el.dataset.id);
+  const set = data => { if (item) Store.updateSub(trip.id, 'items', item.id, data); };
+  switch (a) {
+    case 'days-view':
+      state.daysView = el.dataset.v;
+      try { localStorage.setItem('tripbook-days', state.daysView); } catch {}
+      render();
+      return true;
+    case 'open-day': {
+      const fromAll = state.daysView === 'all';
+      state.day = el.dataset.date;
+      state.daysView = 'one';
+      render();
+      if (fromAll) { const band = $('.band'); window.scrollTo(0, Math.min(window.scrollY, band.offsetTop + band.offsetHeight)); }
+      return true;
+    }
+    case 'edit-day': openDayForm(el.dataset.date); return true;
+    case 'more-ideas': state.moreIdeas = el.dataset.date; render(); return true;
+    case 'new-plan': {
+      const d = state.daysView === 'one' ? currentDay(tripDays(trip)) : null;
+      openPlanForm(null, { date: d ? d.date : '', status: el.dataset.status || 'planned' });
+      return true;
+    }
+    case 'edit-plan': if (item) openPlanForm(item); return true;
+    case 'star-plan': set({ star: !(item && item.star) }); return true;
+    case 'confirm-idea': set({ status: 'planned' }); return true;
+    case 'plan-place':
+      if (place) { Store.addSub(trip.id, 'items', { kind: 'plan', star: false, ...planFromPlace(place, el.dataset.date) }); toast(t('planAdded')); }
+      return true;
+    case 'plan-place-form': if (place) openPlanForm(null, planFromPlace(place, '')); return true;
+    case 'see-options':
+      state.ess = el.dataset.kind; state.fav = 'all';
+      go(`#/trip/${encodeURIComponent(trip.id)}/essentials`);
+      return true;
+  }
+  return false;
+}

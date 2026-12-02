@@ -28,5 +28,30 @@ eq('groupes par endroit', L.groupByArea([{ name: 'Z', area: 'Krabi' }, { name: '
 eq('email normalisé', L.normalizeEmail('  Amie@Exemple.COM '), 'amie@exemple.com');
 eq('email invalide', L.isEmail('amie@exemple'), false);
 
+// Jour par jour
+const days = L.buildDays({ startDate: '2027-01-12', endDate: '2027-01-18' }, [
+  { id: 'f', kind: 'flight', date: '2027-01-12', time: '13:20', arrDate: '2027-01-13', arrTime: '06:05' },
+  { id: 't', kind: 'transfer', date: '2027-01-13', time: '07:00' },
+  { id: 'h', kind: 'stay', title: 'H1', area: 'Bangkok', date: '2027-01-13', endDate: '2027-01-15', time: '14:00' },
+  { id: 'h2', kind: 'stay', title: 'H2', area: 'Krabi', date: '2027-01-15', endDate: '2027-01-17' },
+  { id: 't2', kind: 'transfer', date: '2027-01-15', time: '09:30' },
+  { id: 'o', kind: 'stay', status: 'option', area: 'Lanta', date: '2027-01-17', endDate: '2027-01-18' },
+  { id: 'fo', kind: 'flight', status: 'option', date: '2027-01-14' },
+  { id: 'p', kind: 'plan', status: 'planned', date: '2027-01-13', moment: 'evening' },
+  { id: 'p2', kind: 'plan', status: 'planned', date: '2027-01-13', time: '10:00' },
+  { id: 'i', kind: 'plan', status: 'idea', date: '2027-01-14' },
+  { id: 'd', kind: 'day', date: '2027-01-12', city: 'Paris' }
+]);
+const ids = k => days[k].events.map(e => e.type + ':' + e.item.id);
+eq('nombre de jours', days.length, 7);
+eq('jour d’arrivée dans l’ordre', ids(1), ['arrival:f', 'transfer:t', 'plan:p2', 'checkin:h', 'plan:p']);
+eq('changement d’hôtel', ids(3), ['checkout:h', 'transfer:t2', 'checkin:h2']);
+eq('propositions hors programme', [ids(2), days[2].flightOptions.length, days[2].ideas.length], [[], 1, 1]);
+eq('villes', days.map(d => d.city), ['Paris', 'Bangkok', 'Bangkok', 'Krabi', 'Krabi', 'Lanta', '']);
+eq('étapes', L.citySegments(days).map(s => [s.label, s.days.length]), [['Paris', 1], ['Bangkok', 2], ['Krabi', 2], ['Lanta', 1], ['', 1]]);
+eq('voyage sans dates ni éléments', L.buildDays({}, []), []);
+eq('dates déduites des réservations', L.buildDays({}, [{ kind: 'stay', date: '2027-01-30', endDate: '2027-02-01' }]).map(d => d.date), ['2027-01-30', '2027-01-31', '2027-02-01']);
+eq('même endroit sans accents', L.sameArea(' Séoul', 'seoul'), true);
+
 console.log(`${ok} ok, ${ko} échec(s)`);
 process.exit(ko ? 1 : 0);

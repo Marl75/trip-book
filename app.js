@@ -104,6 +104,7 @@ const ICON_PATHS = {
   market: 'M6.331 8h11.339a2 2 0 0 1 1.977 2.304l-1.255 8.152a3 3 0 0 1 -2.966 2.544h-6.852a3 3 0 0 1 -2.965 -2.544l-1.255 -8.152a2 2 0 0 1 1.977 -2.304z M9 11v-5a3 3 0 0 1 6 0v5',
 };
 ICON_PATHS.heart = 'M19.5 12.572l-7.5 7.428l-7.5 -7.428a5 5 0 1 1 7.5 -6.566a5 5 0 1 1 7.5 6.572';
+ICON_PATHS.calendar = 'M4 7a2 2 0 0 1 2 -2h12a2 2 0 0 1 2 2v12a2 2 0 0 1 -2 2h-12a2 2 0 0 1 -2 -2z M16 3v4 M8 3v4 M4 11h16';
 ICON_PATHS.other = ICON_PATHS.pin;
 ICON_PATHS.transfer = ICON_PATHS.car;
 const MODE_ICON = { taxi: 'car', van: 'car', car: 'car', bus: 'bus', train: 'train', ferry: 'ferry', other: 'car' };
@@ -248,6 +249,8 @@ const state = {
   openFlights: new Set(), airline: 'all', stayArea: 'all',
   staySort: (() => { try { return localStorage.getItem('tripbook-staysort') || 'date'; } catch { return 'date'; } })(),
   ess: (() => { try { const v = localStorage.getItem('tripbook-ess'); return ['flight', 'stay', 'transfer', 'note'].includes(v) ? v : 'flight'; } catch { return 'flight'; } })(),
+  day: null, moreIdeas: null,
+  daysView: (() => { try { return localStorage.getItem('tripbook-days') === 'one' ? 'one' : 'all'; } catch { return 'all'; } })(),
   map: null, mapView: null,
 };
 
@@ -256,7 +259,7 @@ const isOwner = trip => trip && state.user && trip.ownerUid === state.user.uid;
 
 // ---------- Navigation (#/ et #/trip/<id>/<onglet>) ----------
 function parseRoute() {
-  const m = location.hash.match(/^#\/trip\/([^/]+)(?:\/(essentials|places|map))?/);
+  const m = location.hash.match(/^#\/trip\/([^/]+)(?:\/(essentials|days|places|map))?/);
   return m ? { tripId: decodeURIComponent(m[1]), tab: m[2] || 'essentials' } : { tripId: null, tab: 'essentials' };
 }
 function go(hash) { if (location.hash !== hash) location.hash = hash; else onRoute(); }
@@ -266,7 +269,7 @@ function onRoute() {
   if (r.tripId !== state.tripId) {
     state.unsubs.forEach(u => u());
     state.unsubs = [];
-    state.items = []; state.places = []; state.cat = 'all'; state.area = 'all'; state.fav = 'all'; state.airline = 'all'; state.stayArea = 'all'; state.mapView = null; state.mapTouched = false;
+    state.items = []; state.places = []; state.cat = 'all'; state.area = 'all'; state.fav = 'all'; state.airline = 'all'; state.stayArea = 'all'; state.day = null; state.moreIdeas = null; state.mapView = null; state.mapTouched = false;
     state.tripId = r.tripId;
     if (r.tripId) {
       state.unsubs.push(Store.watchSub(r.tripId, 'items', list => { state.items = list; render(); }, fail));
@@ -392,6 +395,7 @@ function render() {
   }
   $('#app').innerHTML = (DEMO ? demoBanner() : '') + (trip ? renderTrip(trip) : renderHome());
   if (trip && state.tab === 'map') mountTripMap(trip);
+  if (trip && state.tab === 'days') scrollStrip();
 }
 
 function demoBanner() {
@@ -445,12 +449,13 @@ function renderTrip(trip) {
   const nights = Logic.nightsBetween(trip.startDate, trip.endDate);
   const status = statusLabel(trip);
   const members = trip.memberEmails || [];
-  const tabs = [['essentials', 'bag', t('tabEssentials')], ['places', 'list', t('tabPlaces')], ['map', 'map', t('tabMap')]];
+  const tabs = [['essentials', 'bag', t('tabEssentials')], ['days', 'calendar', t('tabDays')], ['places', 'list', t('tabPlaces')], ['map', 'map', t('tabMap')]];
   let body = '';
   if (state.tab === 'essentials') body = renderEssentials();
+  else if (state.tab === 'days') body = renderDays(trip);
   else if (state.tab === 'places') body = renderPlaces();
   else body = renderMapTab();
-  const fabLabel = state.tab === 'essentials' ? t('addKind.' + state.ess) : t('addPlace');
+  const fabLabel = state.tab === 'essentials' ? t('addKind.' + state.ess) : state.tab === 'days' ? t('addActivity') : t('addPlace');
   return `
     <div class="hero">
       ${coverHtml(trip, 'hero-img')}
@@ -478,12 +483,12 @@ function renderTrip(trip) {
       ${tabs.map(([k, ic, label]) => `<a role="tab" aria-selected="${state.tab === k}" class="tab ${state.tab === k ? 'active' : ''}" href="#/trip/${encodeURIComponent(trip.id)}/${k}">${icon(ic, 18)}<span>${esc(label)}</span></a>`).join('')}
     </nav>
     <div class="page tab-page ${state.tab === 'map' ? 'map-page' : ''}">${body}</div>
-    <button class="fab" data-action="${state.tab === 'essentials' ? 'new-item' : 'add-place'}" data-kind="${state.ess}">${icon('plus')} <span>${esc(fabLabel)}</span></button>`;
+    <button class="fab" data-action="${state.tab === 'essentials' ? 'new-item' : state.tab === 'days' ? 'new-plan' : 'add-place'}" data-kind="${state.ess}">${icon('plus')} <span>${esc(fabLabel)}</span></button>`;
 }
 
 // ---------- Onglet Essentiel ----------
 function renderEssentials() {
-  if (!state.items.length) return `<div class="empty small"><p>${esc(t('emptyEssentials'))}</p><div class="kind-row">${KINDS.map(k => `<button class="btn" data-action="new-item" data-kind="${k}">${icon(k === 'transfer' ? 'car' : k, 18)} ${esc(t(k))}</button>`).join('')}</div></div>`;
+  if (!state.items.some(i => KINDS.includes(i.kind))) return `<div class="empty small"><p>${esc(t('emptyEssentials'))}</p><div class="kind-row">${KINDS.map(k => `<button class="btn" data-action="new-item" data-kind="${k}">${icon(k === 'transfer' ? 'car' : k, 18)} ${esc(t(k))}</button>`).join('')}</div></div>`;
   const section = (ic, title, list, cls = '') => list.length
     ? `<section class="section ${cls}"><h2 class="section-title">${icon(ic, 18)} ${esc(title)} <span class="count">${list.length}</span></h2>${list.map(itemCard).join('')}</section>` : '';
   const isOption = i => i.status === 'option';
@@ -798,10 +803,12 @@ function placeCard(p) {
     <div class="place-body">
       <div class="place-cat"><span class="dot" style="background:${CAT_COLORS[c]}"></span>${esc(t('cats.' + c))}${ratingHtml(p)}</div>
       <h3 class="place-name">${esc(p.name)}</h3>
+      ${recoBadge(p)}
       ${p.notes ? `<p class="place-notes">${esc(p.notes)}</p>` : ''}
       <div class="place-actions">
         <button class="mini-btn fav-btn ${mine ? 'on' : ''}" data-action="toggle-fav" data-id="${esc(p.id)}" aria-pressed="${mine}" aria-label="${esc(mine ? t('removeFav') : t('addFav'))}">${icon('heart', 16, mine)} ${esc(t('favorite'))}</button>
         ${others.length ? `<span class="fav-others" title="${esc(others.join(', '))}">${icon('heart', 14, true)} ${esc(others.map(firstName).join(', '))}</span>` : ''}
+        ${planButton(p)}
         ${p.lat != null ? `<a class="mini-btn" href="${esc(mapsUrl(p.lat, p.lng))}" target="_blank" rel="noopener">${icon('pin', 16)} Maps</a>` : ''}
         ${safeUrl(p.link) ? `<a class="mini-btn" href="${esc(safeUrl(p.link))}" target="_blank" rel="noopener">${icon('link', 16)}</a>` : ''}
       </div>
@@ -844,7 +851,7 @@ function mountTripMap(trip) {
     const ratingLine = typeof p.rating === 'number' ? '★ ' + p.rating.toLocaleString(currentLang === 'fr' ? 'fr-FR' : 'en-GB', { minimumFractionDigits: 1 }) : '';
     const favLine = favsOf(p).length ? '♥ ' + favsOf(p).map(e => e === state.email ? t('you') : firstName(e)).join(', ') : '';
     L.marker([p.lat, p.lng], { icon: pinIcon(CAT_COLORS[c], c, false, isMyFav(p)) }).addTo(map)
-      .bindPopup(popupHtml(p.name, [t('cats.' + c), p.area, ratingLine, favLine].filter(Boolean).join(' · '), p.notes, mapsUrl(p.lat, p.lng), `data-action="edit-place" data-id="${esc(p.id)}"`));
+      .bindPopup(popupHtml(p.name, [t('cats.' + c), p.area, p.reco && t('recoBy', { who: p.reco }), ratingLine, favLine].filter(Boolean).join(' · '), p.notes, mapsUrl(p.lat, p.lng), `data-action="edit-place" data-id="${esc(p.id)}"`));
   });
   if (state.mapView) map.setView(state.mapView.center, state.mapView.zoom);
   else if (pts.length) {
@@ -1348,6 +1355,7 @@ function openPlaceForm(place, at) {
       { name: 'name', label: t('placeName'), ph: t('placeNamePh'), required: true },
       { name: 'category', label: t('category'), type: 'cats' },
       { name: 'area', label: t('area'), ph: t('areaPh'), hint: t('areaHint'), list: 'areas-list' },
+      { name: 'reco', label: t('reco'), ph: t('recoPh') },
       { name: 'notes', label: t('notesField'), type: 'textarea' },
       { name: 'link', label: t('link'), type: 'url', ph: t('linkPh') },
     ],
@@ -1378,6 +1386,7 @@ document.addEventListener('click', e => {
   const a = el.dataset.action;
   const trip = currentTrip();
   e.preventDefault();
+  if (handleDayAction(a, el, trip)) return;
   switch (a) {
     case 'close-sheet': closeSheet(); break;
     case 'menu': openMenu(); break;

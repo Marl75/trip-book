@@ -85,10 +85,80 @@
       .map(([area, list]) => ({ area: area || otherLabel, list: list.sort((x, y) => (x.name || '').localeCompare(y.name || '')) }));
   }
 
+  // ---------- Jour par jour ----------
+  function addDays(iso, n) { return new Date(dayValue(iso) + n * DAY).toISOString().slice(0, 10); }
+  function sameArea(a, b) {
+    const n = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').trim().toLowerCase();
+    return n(a) !== '' && n(a) === n(b);
+  }
+  const MOMENT_TIME = { morning: '09:00', afternoon: '14:30', evening: '19:30' };
+  const MAX_DAYS = 180;
+
+  // Un objet par jour : ville, événements dans l'ordre, hôtel de la nuit, idées, propositions.
+  // Les vols et hôtels en « proposition » ne font pas partie du programme.
+  function buildDays(trip, items, areaOf = i => i.area || '') {
+    const booked = items.filter(i => i.status !== 'option');
+    const dates = booked.filter(i => i.kind !== 'note' && i.kind !== 'day').flatMap(i => [i.date, i.endDate, i.arrDate]).filter(d => dayValue(d) !== null).sort();
+    const start = dayValue(trip.startDate) !== null ? trip.startDate : dates[0];
+    if (!start) return [];
+    let end = dayValue(trip.endDate) !== null ? trip.endDate : dates[dates.length - 1] || start;
+    if (end < start) end = start;
+    const isStay = i => i.kind === 'stay' && dayValue(i.date) !== null;
+    const stays = booked.filter(isStay);
+    const covers = (s, date) => s.date <= date && date < (s.endDate || addDays(s.date, 1));
+    const count = Math.min(Math.round((dayValue(end) - dayValue(start)) / DAY) + 1, MAX_DAYS);
+    const rank = { arrival: 0, checkout: 1, flight: 2, transfer: 2, checkin: 3, plan: 4 };
+    const days = [];
+    for (let k = 0; k < count; k++) {
+      const date = addDays(start, k);
+      const ev = [];
+      const push = (type, item, time, sort) => ev.push({ type, item, time: time || '', sort: time || sort });
+      for (const i of booked) {
+        if (i.kind === 'flight') {
+          if (i.date === date) push('flight', i, i.time, '12:00');
+          if (i.arrDate && i.arrDate !== i.date && i.arrDate === date) push('arrival', i, i.arrTime, '08:00');
+        } else if (i.kind === 'transfer' && i.date === date) push('transfer', i, i.time, '12:00');
+        else if (i.kind === 'plan' && i.date === date && i.status !== 'idea') push('plan', i, i.time, MOMENT_TIME[i.moment] || '23:00');
+      }
+      // Sans heure : on quitte l'hôtel avant le premier trajet, on arrive au suivant après le dernier
+      const moves = ev.filter(e => e.type !== 'plan');
+      const first = moves.filter(e => e.type !== 'arrival').map(e => e.sort).sort()[0];
+      const last = moves.map(e => e.sort).sort().pop();
+      for (const s of stays) {
+        if (s.endDate === date) push('checkout', s, '', first && first < '11:00' ? first : '11:00');
+        if (s.date === date) push('checkin', s, s.time, last && last > '15:00' ? last : '15:00');
+      }
+      ev.sort((a, b) => a.sort.localeCompare(b.sort) || rank[a.type] - rank[b.type] || String(a.item.title || '').localeCompare(String(b.item.title || '')));
+      const nights = stays.filter(s => covers(s, date));
+      const stayOptions = items.filter(i => isStay(i) && i.status === 'option' && covers(i, date));
+      const doc = items.filter(i => i.kind === 'day' && i.date === date).sort((a, b) => (a.id < b.id ? -1 : 1))[0] || null;
+      const optAreas = [...new Set(stayOptions.map(areaOf).filter(Boolean))];
+      // Ville : saisie à la main > hôtel de la nuit > hôtel quitté ce jour > propositions toutes au même endroit
+      const leaving = stays.find(s => s.endDate === date);
+      const city = (doc && doc.city) || nights.map(areaOf).find(Boolean) || (optAreas.length === 1 ? optAreas[0] : '') || (leaving && areaOf(leaving)) || '';
+      days.push({
+        date, city, doc, events: ev, nights, stayOptions,
+        ideas: booked.filter(i => i.kind === 'plan' && i.status === 'idea' && i.date === date),
+        flightOptions: items.filter(i => i.kind === 'flight' && i.status === 'option' && i.date === date)
+      });
+    }
+    return days;
+  }
+
+  // Jours consécutifs dans la même ville
+  function citySegments(days, labelOf = d => d.city) {
+    const out = [];
+    for (const d of days) {
+      const label = labelOf(d), prev = out[out.length - 1];
+      if (prev && prev.label === label) prev.days.push(d); else out.push({ label, days: [d] });
+    }
+    return out;
+  }
+
   function normalizeEmail(e) { return String(e || '').trim().toLowerCase(); }
   function isEmail(e) { return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizeEmail(e)); }
 
-  const api = { dayValue, todayISO, nightsBetween, tripStatus, parseCoords, parsePlaceName, isShortMapsLink, sortItems, groupByArea, normalizeEmail, isEmail };
+  const api = { addDays, sameArea, buildDays, citySegments, dayValue, todayISO, nightsBetween, tripStatus, parseCoords, parsePlaceName, isShortMapsLink, sortItems, groupByArea, normalizeEmail, isEmail };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.Logic = api;
 })(this);

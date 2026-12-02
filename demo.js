@@ -23,13 +23,18 @@ function demoData(lang) {
         { id: 'h3', kind: 'stay', title: 'Lanta Sea Bungalows', address: 'Phra Ae Beach, Koh Lanta', date: '2027-01-21', endDate: '2027-01-25', time: '14:00', lat: 7.5620, lng: 99.0390, notes: fr ? 'Payer sur place en bahts' : 'Pay on site in baht' },
         { id: 't1', kind: 'transfer', mode: 'taxi', from: 'BKK', to: 'Riverside Bangkok', date: '2027-01-13', time: '07:00', company: 'Grab', notes: fr ? 'Commander à la sortie, porte 7' : 'Book at exit, gate 7' },
         { id: 't2', kind: 'transfer', mode: 'van', from: 'Ao Nang', to: 'Koh Lanta', date: '2027-01-21', time: '11:00', company: 'Lanta Transport', ref: 'LT-5531', notes: fr ? 'Ferry inclus, pick-up à l’hôtel' : 'Ferry included, hotel pick-up' },
+        { id: 'a1', kind: 'plan', status: 'planned', star: true, title: 'Wat Pho', placeId: 'p1', category: 'temple', area: 'Bangkok', date: '2027-01-14', moment: 'morning' },
+        { id: 'a2', kind: 'plan', status: 'planned', star: false, title: 'Jay Fai', placeId: 'p4', category: 'food', area: 'Bangkok', date: '2027-01-14', time: '19:00' },
+        { id: 'a3', kind: 'plan', status: 'planned', star: true, title: 'Railay Beach', placeId: 'p5', category: 'beach', area: 'Krabi', date: '2027-01-18', moment: 'morning' },
+        { id: 'a4', kind: 'plan', status: 'idea', star: false, title: fr ? 'Massage thaï' : 'Thai massage', category: 'activity', date: '2027-01-15' },
+        { id: 'a5', kind: 'plan', status: 'idea', star: false, title: fr ? 'Louer un scooter' : 'Rent a scooter', category: 'activity', date: '2027-01-22' },
         { id: 'n1', kind: 'note', title: fr ? 'Visa et assurance' : 'Visa and insurance', notes: fr ? 'Pas de visa sous 60 jours. Assurance : contrat 88-2031, +33 1 23 45 67 89' : 'No visa under 60 days. Insurance: policy 88-2031, +33 1 23 45 67 89' }
       ]
     },
     places: {
       'demo-th': [
         { id: 'p1', name: 'Wat Pho', rating: 4.6, ratingCount: 52000, favBy: [me], category: 'temple', area: 'Bangkok', lat: 13.7465, lng: 100.4927, notes: fr ? 'Le grand Bouddha couché. Y aller tôt.' : 'The reclining Buddha. Go early.', done: false },
-        { id: 'p2', name: 'Wat Arun', category: 'temple', area: 'Bangkok', lat: 13.7437, lng: 100.4889, notes: fr ? 'Au coucher du soleil depuis l’autre rive' : 'At sunset from the other bank', done: false },
+        { id: 'p2', name: 'Wat Arun', reco: 'Lonely Planet', category: 'temple', area: 'Bangkok', lat: 13.7437, lng: 100.4889, notes: fr ? 'Au coucher du soleil depuis l’autre rive' : 'At sunset from the other bank', done: false },
         { id: 'p3', name: 'Chatuchak Market', category: 'market', area: 'Bangkok', lat: 13.7999, lng: 100.5500, notes: fr ? 'Seulement le week-end' : 'Weekends only', done: false },
         { id: 'p4', name: 'Jay Fai', rating: 4.0, ratingCount: 6100, favBy: [friend], category: 'food', area: 'Bangkok', lat: 13.7527, lng: 100.5047, notes: fr ? 'Omelette au crabe, réserver' : 'Crab omelette, book ahead', done: false },
         { id: 'p5', name: 'Railay Beach', rating: 4.6, ratingCount: 9800, favBy: [me, friend], category: 'beach', area: 'Krabi', lat: 8.0110, lng: 98.8370, notes: fr ? 'Longtail depuis Ao Nang, 15 min' : 'Longtail from Ao Nang, 15 min', done: false },
