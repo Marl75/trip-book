@@ -60,6 +60,11 @@ const fs2 = [{ id: '1', kind: 'transfer', status: 'option', date: '2027-01-10', 
 eq('options du même trajet', [L.routeGroups(fs2).map(g => g.items.map(i => i.id)), L.rivals(fs2[0], fs2).map(i => i.id)], [[['2', '1'], ['3']], ['2']]);
 eq('trajet à décider, puis choisi', [L.buildDays({ startDate: '2027-01-10' }, fs2)[0].pending.length, L.buildDays({ startDate: '2027-01-10' }, [{ ...fs2[0], status: 'chosen' }, fs2[1]])[0].pending.length], [1, 0]);
 
+const trip10 = [{ id: 'v', kind: 'flight', status: 'chosen', date: '2027-01-10', time: '16:30', from: 'SIN', to: 'USM Koh Samui' }, ...fs2.slice(0, 2), { id: 'hp', kind: 'stay', status: 'option', area: 'Koh Phangan', date: '2027-01-10', endDate: '2027-01-11' }, { id: 'hq', kind: 'stay', status: 'option', area: 'Koh Phangan', date: '2027-01-10', endDate: '2027-01-11' }];
+const g10 = L.stayGroups(trip10);
+eq('une question d’hôtel par île', g10.map(g => [g.area, g.items.length]), [['Koh Phangan', 2]]);
+eq('avion, puis bateau, puis hôtel', L.dayRows(L.buildDays({ startDate: '2027-01-10', endDate: '2027-01-11' }, trip10)[0], g10).map(r => r.type + ':' + (r.item ? r.item.id : r.group.kind)), ['flight:v', 'todo:transfer', 'todo:stay']);
+
 const known = [{ name: 'Koh Samui', lat: 9.5, lng: 100 }, { name: 'Koh', lat: 1, lng: 1 }, { name: 'Hôtel Samui', lat: 2, lng: 2 }];
 eq('trouve une île dans un texte', L.findPoint('Bateau Koh Samui ', known).name, 'Koh Samui');
 eq('nom exact sans accent', L.findPoint('hotel samui', known).name, 'Hôtel Samui');

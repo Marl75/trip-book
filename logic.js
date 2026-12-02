@@ -186,6 +186,31 @@
     return [...m.values()];
   }
 
+  // Hôtels encore à choisir : une question par île, posée le jour d'arrivée
+  function stayGroups(items, areaOf = i => i.area || '') {
+    const m = new Map();
+    for (const s of sortItems(items.filter(i => i.kind === 'stay' && i.date && stage(i) === 'idea' && !decided(i, items)))) {
+      const a = areaOf(s);
+      if (!m.has(a)) m.set(a, { key: 'stay|' + a, kind: 'stay', area: a, date: s.date, items: [] });
+      m.get(a).items.push(s);
+    }
+    return [...m.values()];
+  }
+  // Tout ce qui se passe un jour, dans l'ordre : fait, choisi ou à choisir
+  function dayRows(d, groups) {
+    const rows = d.events.filter(e => e.type !== 'checkout' && e.type !== 'arrival').map(e => ({ type: e.type, item: e.item, time: e.time, sort: e.sort, from: e.item.from, to: e.item.to }));
+    d.pending.forEach(g => rows.push({ type: 'todo', group: g, sort: g.items.map(i => i.time || '12:00').sort()[0], from: g.items[0].from, to: g.items[0].to }));
+    // On ne prend pas le bateau avant d'avoir atterri, même si les horaires proposés commencent plus tôt
+    const moves = rows.filter(r => r.from && r.to);
+    for (let k = 0; k < moves.length; k++) for (const a of moves) for (const b of moves) {
+      if (a !== b && flat(b.from) && flat(a.to).includes(flat(b.from)) && !flat(b.to).includes(flat(a.from)) && b.sort <= a.sort) b.sort = a.sort + '~';
+    }
+    const last = moves.map(r => r.sort).sort().pop() || '';
+    groups.forEach(g => rows.push({ type: 'todo', group: g, sort: last > '15:00' ? last + '~' : '15:00' }));
+    rows.filter(r => r.type === 'checkin' && r.sort <= last).forEach(r => { r.sort = last + '~'; });
+    return rows.sort((a, b) => (a.sort < b.sort ? -1 : a.sort > b.sort ? 1 : 0));
+  }
+
   // ---------- Carte ----------
   function midPoint(list) {
     const avg = k => list.reduce((s, x) => s + x[k], 0) / list.length;
@@ -201,7 +226,7 @@
     return hit ? { lat: hit.k.lat, lng: hit.k.lng, name: hit.k.name } : null;
   }
 
-  const api = { stage, rivals, decided, routeGroups, midPoint, findPoint, addDays, sameArea, buildDays, citySegments, dayValue, todayISO, nightsBetween, tripStatus, parseCoords, parsePlaceName, isShortMapsLink, sortItems, groupByArea, normalizeEmail, isEmail };
+  const api = { stayGroups, dayRows, stage, rivals, decided, routeGroups, midPoint, findPoint, addDays, sameArea, buildDays, citySegments, dayValue, todayISO, nightsBetween, tripStatus, parseCoords, parsePlaceName, isShortMapsLink, sortItems, groupByArea, normalizeEmail, isEmail };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.Logic = api;
 })(this);

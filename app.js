@@ -251,7 +251,7 @@ const state = {
   ess: (() => { try { const v = localStorage.getItem('tripbook-ess'); return ['flight', 'stay', 'transfer', 'note'].includes(v) ? v : 'flight'; } catch { return 'flight'; } })(),
   day: null, moreIdeas: null,
   daysView: (() => { try { return localStorage.getItem('tripbook-days') === 'one' ? 'one' : 'all'; } catch { return 'all'; } })(),
-  map: null, mapView: null, mapSel: null, overlay: false,
+  map: null, mapView: null, mapSel: null, overlay: false, openRow: null, openPick: null,
   mapOn: (() => { try { return (localStorage.getItem('tripbook-mapon') || '').split(',').filter(Boolean); } catch { return []; } })(),
 };
 
@@ -261,7 +261,7 @@ const isOwner = trip => trip && state.user && trip.ownerUid === state.user.uid;
 // ---------- Navigation (#/ et #/trip/<id>/<onglet>) ----------
 function parseRoute() {
   const m = location.hash.match(/^#\/trip\/([^/]+)(?:\/(essentials|days|places|map))?/);
-  return m ? { tripId: decodeURIComponent(m[1]), tab: m[2] === 'map' ? 'places' : m[2] || 'essentials', oldMap: m[2] === 'map' } : { tripId: null, tab: 'essentials' };
+  return m ? { tripId: decodeURIComponent(m[1]), tab: m[2] === 'map' ? 'places' : m[2] || 'days', oldMap: m[2] === 'map' } : { tripId: null, tab: 'days' };
 }
 function go(hash) { if (location.hash !== hash) location.hash = hash; else onRoute(); }
 
@@ -452,14 +452,14 @@ function renderTrip(trip) {
   const nights = Logic.nightsBetween(trip.startDate, trip.endDate);
   const status = statusLabel(trip);
   const members = trip.memberEmails || [];
-  const tabs = [['essentials', 'bag', t('tabEssentials')], ['days', 'calendar', t('tabDays')], ['places', 'list', t('tabPlaces')]];
+  const tabs = [['days', 'calendar', t('tabDays')], ['essentials', 'bag', t('tabEssentials')], ['places', 'list', t('tabPlaces')]];
   let body = '';
   if (state.tab === 'essentials') body = renderEssentials();
   else if (state.tab === 'days') body = renderDays(trip);
   else body = renderPlaces();
   const fabLabel = state.tab === 'essentials' ? t('addKind.' + state.ess) : state.tab === 'days' ? t('addActivity') : t('addPlace');
   return `
-    <div class="hero ${onMap() ? 'compact' : ''}">
+    <div class="hero ${onMap() || state.tab === 'days' ? 'compact' : ''}">
       ${coverHtml(trip, 'hero-img')}
       <div class="hero-actions">
         <a class="icon-btn glass" href="#/" aria-label="${esc(t('back'))}">${icon('back')}</a>
@@ -485,7 +485,7 @@ function renderTrip(trip) {
       ${tabs.map(([k, ic, label]) => `<a role="tab" aria-selected="${state.tab === k}" class="tab ${state.tab === k ? 'active' : ''}" href="#/trip/${encodeURIComponent(trip.id)}/${k}">${icon(ic, 18)}<span>${esc(label)}</span></a>`).join('')}
     </nav>
     <div class="page tab-page ${onMap() ? 'map-page' : ''}">${body}</div>
-    ${onMap() ? '' : `<button class="fab" data-action="${state.tab === 'essentials' ? 'new-item' : state.tab === 'days' ? 'new-plan' : 'add-place'}" data-kind="${state.ess}">${icon('plus')} <span>${esc(fabLabel)}</span></button>`}`;
+    ${onMap() ? '' : `<button class="fab ${state.tab === 'days' ? 'mini' : ''}" aria-label="${esc(fabLabel)}" data-action="${state.tab === 'essentials' ? 'new-item' : state.tab === 'days' ? 'new-plan' : 'add-place'}" data-kind="${state.ess}">${icon('plus')} <span>${esc(fabLabel)}</span></button>`}`;
 }
 
 // ---------- Onglet Essentiel ----------

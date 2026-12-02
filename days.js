@@ -23,7 +23,7 @@ function cityColors(days) {
 }
 // Jour sans ville : en voyage s'il y a un vol, sinon à définir
 function cityLabel(d) {
-  return d.city || (d.events.some(e => e.type === 'flight' || e.type === 'arrival') ? t('traveling') : t('cityTodo'));
+  return d.city || ((d.events.some(e => e.type === 'flight' || e.type === 'arrival') || d.pending.some(g => g.kind === 'flight')) ? t('traveling') : t('cityTodo'));
 }
 
 function renderDays(trip) {
@@ -39,30 +39,59 @@ function renderDays(trip) {
 function dayIcons(d) {
   return [...new Set(d.events.map(e => e.type === 'flight' || e.type === 'arrival' ? 'flight' : e.type === 'transfer' ? (MODE_ICON[e.item.mode] || 'car') : null).filter(Boolean))];
 }
-function friseRow(d) {
-  const all = d.events.filter(e => e.type === 'plan').map(e => e.item);
-  const stars = all.filter(p => p.star);
-  const shown = (stars.length ? stars : all).slice(0, 3);
-  const route = (ic, title) => `<span class="fr-act">${icon(ic, 14)}${esc(title)}</span>`;
-  const moves = d.events.filter(e => e.type === 'flight' || e.type === 'transfer').map(e => route(e.type === 'flight' ? 'flight' : MODE_ICON[e.item.mode] || 'car', [e.time, itemTitle(e.item)].filter(Boolean).join(' ')));
-  const todo = d.pending.map(g => `<span class="fr-todo">${icon(g.kind === 'flight' ? 'flight' : MODE_ICON[g.items[0].mode] || 'car', 14)}${esc(g.title)} · ${esc(t('toDecide', { n: g.items.length }))}</span>`);
-  const acts = shown.map(p => `<span class="fr-act ${p.star ? 'star' : ''}">${p.star ? icon('activity', 14, true) : `<span class="dot" style="background:${CAT_COLORS[planCat(p)]}"></span>`}${esc(p.title)}</span>`).join('')
-    + (all.length > shown.length ? `<span class="fr-more">+${all.length - shown.length}</span>` : '');
-  let text = moves.join('') + todo.join('') + acts;
-  if (!text) text = d.ideas.length ? `<span class="fr-idea">${esc(t('ideasLabel'))} ${esc(d.ideas.slice(0, 3).map(p => p.title).join(', '))}</span>` : `<span class="fr-free">${esc(t(dayIcons(d).length ? 'travelDay' : 'freeDay'))}</span>`;
-  return `<button class="fr-day ${d.date === Logic.todayISO() ? 'today' : ''}" data-action="open-day" data-date="${d.date}">
-    <span class="fr-date"><b>${esc(fmtDate(d.date, { day: 'numeric' }))}</b>${esc(fmtDate(d.date, { weekday: 'short' }))}</span>
-    <span class="fr-node ${all.length || moves.length ? 'full' : ''}"></span>
-    <span class="fr-body">${text}</span></button>`;
+// Une ligne du voyage : choisie (on peut changer) ou à choisir (pointillés)
+function tripRow(r) {
+  if (r.type === 'todo') {
+    const g = r.group, k = g.key, open = state.openRow === k;
+    const ic = g.kind === 'stay' ? 'stay' : g.kind === 'flight' ? 'flight' : MODE_ICON[g.items[0].mode] || 'car';
+    const title = g.kind === 'stay' ? t('hotelAt', { city: g.area }) : g.title;
+    return `<button class="vr todo" data-action="row-toggle" data-key="${esc(k)}" aria-expanded="${open}">${icon(ic, 20)}<span class="vr-t">${esc(title)}</span><span class="vr-n">${esc(t(g.items.length === 1 ? 'oneOption' : 'toDecide', { n: g.items.length }))}</span></button>${open ? rowOptions(g.items) : ''}`;
+  }
+  const it = r.item;
+  if (r.type === 'plan') {
+    const p = planPlace(it), c = planCat(it), when = r.time || (it.moment && t('moments.' + it.moment));
+    return `<button class="vr" data-action="edit-plan" data-id="${esc(it.id)}"><span class="vr-ic" style="color:${CAT_COLORS[c]}">${icon(it.star ? 'activity' : c, 20, !!it.star)}</span><span class="vr-t">${esc([when, it.title].filter(Boolean).join(' · '))}${p && p.reco ? `<small>${esc(t('recoBy', { who: p.reco }))}</small>` : ''}</span></button>`;
+  }
+  const st = Logic.stage(it), others = st === 'chosen' ? Logic.rivals(it, state.items).filter(x => Logic.stage(x) === 'idea') : [];
+  const k = 'sel|' + it.id, open = state.openRow === k && others.length;
+  const ic = it.kind === 'stay' ? 'stay' : it.kind === 'flight' ? 'flight' : MODE_ICON[it.mode] || 'car';
+  const title = it.kind === 'stay' ? it.title : [it.time, itemTitle(it)].filter(Boolean).join(' · ');
+  const sub = it.kind === 'stay' ? it.price : [it.airline || it.company, it.price].filter(Boolean).join(' · ');
+  return `<div class="vr"><button class="vr-main" data-action="edit-item" data-id="${esc(it.id)}">${icon(ic, 20)}<span class="vr-t">${esc(title)}${sub ? `<small>${esc(sub)}</small>` : ''}</span></button>${statusTag(it)}${others.length ? `<button class="vr-ch" data-action="row-toggle" data-key="${esc(k)}" aria-expanded="${!!open}">${esc(t('change'))}</button>` : ''}</div>${open ? rowOptions(others) : ''}`;
+}
+function rowOptions(items) {
+  const sorted = items[0].kind === 'stay' ? [...items].sort(staySorts.price) : Logic.sortItems(items);
+  return `<div class="vr-opts">${sorted.map(pickRow).join('')}</div>`;
+}
+function pickRow(i) {
+  const main = i.kind === 'stay' ? i.title : [i.time, i.arrTime].filter(Boolean).join(' → ') || itemTitle(i);
+  const score = i.kind === 'stay' && stayScore(i) != null ? '★ ' + String(stayScore(i)).replace('.', currentLang === 'fr' ? ',' : '.') : '';
+  const fav = favsOf(i).length ? '♥ ' + favsOf(i).map(e => e === state.email ? t('you') : firstName(e)).join(', ') : '';
+  return `<div class="pk"><button class="pk-main" data-action="edit-item" data-id="${esc(i.id)}"><strong>${esc(main)}</strong><small>${esc([i.airline || i.company, score, i.price, fav].filter(Boolean).join(' · '))}</small></button><button class="btn small primary" data-action="set-stage" data-id="${esc(i.id)}" data-to="chosen">${esc(t('choose'))}</button></div>`;
 }
 function renderFrise(days) {
   const color = cityColors(days);
-  return `<div class="frise">${Logic.citySegments(days, cityLabel).map(s => {
-    const stays = [...new Set(s.days.flatMap(d => d.nights.map(n => n.title)))];
+  const groups = Logic.stayGroups(state.items, stayArea).filter(g => g.date <= days[days.length - 1].date && g.items.some(i => (i.endDate || i.date) >= days[0].date));
+  const at = g => (g.date < days[0].date ? days[0].date : g.date);
+  const n = groups.length + days.reduce((s, d) => s + d.pending.length, 0);
+  const num = d => esc(fmtDate(d.date, { day: 'numeric' }));
+  return `<p class="vr-count">${esc(n ? t(n > 1 ? 'choicesPl' : 'choices', { n }) : t('noChoices'))}</p><div class="frise">${Logic.citySegments(days, cityLabel).map(s => {
+    // Jours libres qui se suivent : une seule ligne
+    const blocks = [];
+    for (const d of s.days) {
+      const rows = Logic.dayRows(d, groups.filter(g => at(g) === d.date));
+      const prev = blocks[blocks.length - 1];
+      if (!rows.length && !d.ideas.length && prev && prev.free) prev.days.push(d);
+      else blocks.push({ days: [d], rows, free: !rows.length && !d.ideas.length });
+    }
     return `<section class="fr-seg" style="--c:${color(s.days[0].city)}">
       <header class="fr-head"><h2>${esc(s.label)}</h2><span>${esc(t(s.days.length > 1 ? 'nDays' : 'nDay', { n: s.days.length }))}</span></header>
-      ${stays.length ? `<div class="fr-stay">${icon('stay', 16)} ${esc(stays.join(', '))}</div>` : ''}
-      ${s.days.map(friseRow).join('')}</section>`;
+      ${blocks.map(b => {
+        const d = b.days[0], z = b.days[b.days.length - 1];
+        const names = d.ideas.length ? d.ideas.map(p => p.title) : b.free ? suggestions(d).map(p => p.name) : [];
+        const idea = names.length ? `<button class="vr idea-line" data-action="open-day" data-date="${d.date}">${icon('activity', 20)}<span class="vr-t">${esc((b.rows.length ? '' : t('free') + ' · ') + t('ideasLabel') + ' ' + names.slice(0, 2).join(', '))}${names.length > 2 ? '…' : ''}</span></button>` : !b.rows.length ? `<button class="vr idea-line" data-action="open-day" data-date="${d.date}">${icon('calendar', 20)}<span class="vr-t">${esc(t('free'))}</span></button>` : '';
+        return `<div class="vd ${b.days.some(x => x.date === Logic.todayISO()) ? 'today' : ''}"><button class="vd-date" data-action="open-day" data-date="${d.date}"><b>${num(d)}${z !== d ? '–' + num(z) : ''}</b>${z === d ? `<small>${esc(fmtDate(d.date, { weekday: 'short' }))}</small>` : ''}</button><div class="vd-body">${b.rows.map(tripRow).join('')}${idea}</div></div>`;
+      }).join('')}</section>`;
   }).join('')}</div>`;
 }
 
@@ -119,8 +148,8 @@ function nightRow(d) {
 }
 // Ce qu'il reste à décider ce jour-là : on choisit ici, sans changer d'écran
 function optionHint(d) {
-  const opt = i => `<div class="pk"><button class="pk-main" data-action="edit-item" data-id="${esc(i.id)}"><strong>${esc(i.kind === 'stay' ? i.title : [i.time, i.arrTime].filter(Boolean).join(' → ') || itemTitle(i))}</strong><small>${esc([i.airline || i.company, i.price].filter(Boolean).join(' · '))}</small></button><button class="btn small primary" data-action="set-stage" data-id="${esc(i.id)}" data-to="chosen">${esc(t('choose'))}</button></div>`;
-  const box = (key, ic, title, items) => `<details class="pick" ${state.openPick === key ? 'open' : ''} data-key="${esc(key)}"><summary>${icon(ic, 16)}<span>${esc(title)} · ${esc(t('toDecide', { n: items.length }))}</span></summary>${items.map(opt).join('')}</details>`;
+  const opt = pickRow;
+  const box = (key, ic, title, items) => `<details class="pick" ${state.openPick === key ? 'open' : ''} data-key="${esc(key)}"><summary>${icon(ic, 16)}<span>${esc(title)} · ${esc(t(items.length === 1 ? 'oneOption' : 'toDecide', { n: items.length }))}</span></summary>${items.map(opt).join('')}</details>`;
   return d.pending.map(g => box(g.key, g.kind === 'flight' ? 'flight' : MODE_ICON[g.items[0].mode] || 'car', g.title, g.items)).join('')
     + (!d.nights.length && d.stayOptions.length ? box('stay' + d.date, 'stay', t('nightHotel'), d.stayOptions) : '');
 }
@@ -256,6 +285,7 @@ function handleDayAction(a, el, trip) {
       if (fromAll) { const band = $('.band'); window.scrollTo(0, Math.min(window.scrollY, band.offsetTop + band.offsetHeight)); }
       return true;
     }
+    case 'row-toggle': state.openRow = state.openRow === el.dataset.key ? null : el.dataset.key; render(); return true;
     case 'edit-day': openDayForm(el.dataset.date); return true;
     case 'more-ideas': state.moreIdeas = el.dataset.date; render(); return true;
     case 'new-plan': {

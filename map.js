@@ -84,7 +84,7 @@ function mapData(trip, key) {
   return { points, lines, missing };
 }
 // Trajet pas encore choisi : un seul repère pour toutes ses options
-function pendingItem(g) { return { ...g.items[0], id: 'todo-' + g.key, time: '', company: t('toDecide', { n: g.items.length }), link: '', todo: true, firstId: g.items[0].id }; }
+function pendingItem(g) { return { ...g.items[0], id: 'todo-' + g.key, time: '', company: t(g.items.length === 1 ? 'oneOption' : 'toDecide', { n: g.items.length }), link: '', todo: true, firstId: g.items[0].id }; }
 function routeIcon(i) {
   if (i.kind === 'flight' || /avion|\bvol\b|flight|plane/i.test(i.title || '')) return 'flight';
   if (i.kind === 'plan') return /bateau|ferry|boat/i.test(i.title || '') ? 'ferry' : planCat(i);

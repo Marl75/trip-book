@@ -21,8 +21,8 @@
   --bg: #F6F8FA;
   --card: #FFFFFF;
   --text: #1C2530;
-  --text-2: #556170;
-  --text-3: #7A8594;
+  --text-2: #3D4855;
+  --text-3: #556170;
   --border: #E1E6EC;
   --danger: #C2412D;
   --radius: 14px;
@@ -616,3 +616,28 @@ select.input { appearance: none; background-image: url("data:image/svg+xml,%3Csv
 .vw-row { display: flex; justify-content: space-between; gap: 16px; font-size: 14px; }
 .vw-row span { color: var(--text-2); }
 .vw-row b { font-weight: 600; text-align: right; }
+
+/* ---------- Voyage, dans l'ordre ---------- */
+.vr-count { margin-bottom: 8px; font-size: 14px; font-weight: 600; }
+.vd { display: flex; gap: 8px; padding: 4px 0; }
+.vd-date { flex: none; width: 52px; min-height: 44px; padding-top: 6px; text-align: left; align-self: flex-start; }
+.vd-date b { display: block; font-size: 16px; line-height: 1.2; white-space: nowrap; }
+.vd-date small { font-size: 12px; color: var(--text-2); }
+.vd.today .vd-date b { color: var(--c); text-decoration: underline; }
+.vd-body { flex: 1; min-width: 0; }
+.vr { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 48px; margin-bottom: 6px; padding: 6px 10px; border: 1px solid #C2CBD5; border-radius: 12px; background: var(--card); text-align: left; font-size: 14.5px; color: var(--text); }
+.vr.todo { border: 2px dashed #17508F; background: #EEF5FC; }
+.vr.idea-line { border-color: transparent; background: none; }
+.vr > .ic, .vr-main > .ic { flex: none; color: #17508F; }
+.vr-ic { flex: none; display: flex; }
+.vr-t { flex: 1; min-width: 0; font-weight: 600; line-height: 1.3; overflow-wrap: anywhere; }
+.idea-line .vr-t { font-weight: 500; }
+.vr-t small { display: block; font-size: 12.5px; font-weight: 500; color: var(--text-2); }
+.vr-n { flex: none; font-size: 13px; font-weight: 600; }
+.vr-main { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; min-height: 44px; text-align: left; color: inherit; }
+.vr .tag-st { margin: 0; flex: none; }
+.vr-ch { flex: none; min-height: 44px; padding: 0 2px; font-size: 13px; font-weight: 600; text-decoration: underline; color: var(--text); }
+.vr-opts { margin: -2px 0 10px; }
+@media (max-width: 420px) { .vr, .vr.todo { gap: 0 10px; } .vr.todo { flex-wrap: wrap; } .vr.todo .vr-t { flex-basis: calc(100% - 34px); } .vr.todo .vr-n { margin-left: 30px; } div.vr { flex-wrap: wrap; } div.vr .vr-main { flex-basis: 100%; } div.vr .tag-st { margin-left: 30px; } .vr-ch { min-height: 40px; } }
+.fab.mini span { display: none; }
+.fab.mini { width: 56px; padding: 0; justify-content: center; }

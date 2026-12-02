@@ -82,7 +82,7 @@ function handleChooseAction(a, el, trip) {
   const item = state.items.find(x => x.id === el.dataset.id);
   const place = state.places.find(x => x.id === el.dataset.id);
   switch (a) {
-    case 'set-stage': if (item) { closeSheet(); setStage(item, el.dataset.to); } return true;
+    case 'set-stage': if (item) { closeSheet(); state.openRow = null; setStage(item, el.dataset.to); } return true;
     case 'edit-item': case 'edit-plan': if (item) openView(item, item.kind); return true;
     case 'edit-place': if (place) openView(place, 'place'); return true;
     case 'form-item': if (item) openItemForm(item.kind, item); return true;
