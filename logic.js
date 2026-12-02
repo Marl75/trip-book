@@ -251,7 +251,21 @@
     return hit ? { lat: hit.k.lat, lng: hit.k.lng, name: hit.k.name } : null;
   }
 
-  const api = { isTransferDay, islandOf, inTitle, eventKey, applyOrder, stayGroups, dayRows, stage, rivals, decided, routeGroups, midPoint, findPoint, addDays, sameArea, buildDays, citySegments, dayValue, todayISO, nightsBetween, tripStatus, parseCoords, parsePlaceName, isShortMapsLink, sortItems, groupByArea, normalizeEmail, isEmail };
+  // « ≈ 164 SGD / nuit · 820 SGD les 5 nuits » : le total d'abord, le prix par nuit en petit
+  function splitPrice(price) {
+    const parts = String(price || '').split('·').map(x => x.trim()).filter(Boolean);
+    const k = parts.findIndex(p => /\bles\s+\d+\s+nuits?\b|\bfor\s+\d+\s+nights?\b/i.test(p));
+    if (parts.length !== 2 || k < 0) return { total: String(price || '').trim(), night: '' };
+    return { total: parts[k].replace(/\s*\b(les|for)\s+\d+\s+(nuits?|nights?)\b/i, '').trim(), night: parts[1 - k] };
+  }
+  // Ce que la carte montre déjà autrement est retiré du texte libre (la note complète reste dans la fiche)
+  function stayInfo(notes) {
+    const s = String(notes || '');
+    const rest = s.replace(/Note Booking [\d.,]+\/10(\s*\([^)]*\))?\.?/i, '').replace(/Annulation gratuite\.?/i, '').replace(/Prix Booking\.com du [^;]*?taxes comprises\.?/i, '').replace(/\s+/g, ' ').trim();
+    return { reviews: (s.match(/Note Booking [\d.,]+\/10\s*\(([\d\s\u202f]+) avis\)/i) || [])[1] || '', freeCancel: /Annulation gratuite/i.test(s), rest };
+  }
+
+  const api = { splitPrice, stayInfo, isTransferDay, islandOf, inTitle, eventKey, applyOrder, stayGroups, dayRows, stage, rivals, decided, routeGroups, midPoint, findPoint, addDays, sameArea, buildDays, citySegments, dayValue, todayISO, nightsBetween, tripStatus, parseCoords, parsePlaceName, isShortMapsLink, sortItems, groupByArea, normalizeEmail, isEmail };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.Logic = api;
 })(this);

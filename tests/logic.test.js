@@ -79,6 +79,9 @@ eq('jour de trajet : île d’arrivée', ['Koh Phangan -> Koh Samui', 'Koh Phang
 
 eq('jours de transfert', ['Koh Phangan -> Koh Samui', 'Koh Phangan - journée transfert', 'Koh Samui - Chill & temples', ''].map(L.isTransferDay), [true, true, false, false]);
 
+eq('prix total et par nuit', [L.splitPrice('≈ 164 SGD / nuit · 820 SGD les 5 nuits'), L.splitPrice('200 SGD / nuit'), L.splitPrice('')], [{ total: '820 SGD', night: '≈ 164 SGD / nuit' }, { total: '200 SGD / nuit', night: '' }, { total: '', night: '' }]);
+eq('infos d’hôtel tirées de la note', L.stayInfo('Note Booking 9,7/10 (419 avis). Annulation gratuite. Prix Booking.com du 2 déc. 2026 pour 2 adultes, taxes comprises. Vue mer'), { reviews: '419', freeCancel: true, rest: 'Vue mer' });
+
 const known = [{ name: 'Koh Samui', lat: 9.5, lng: 100 }, { name: 'Koh', lat: 1, lng: 1 }, { name: 'Hôtel Samui', lat: 2, lng: 2 }];
 eq('trouve une île dans un texte', L.findPoint('Bateau Koh Samui ', known).name, 'Koh Samui');
 eq('nom exact sans accent', L.findPoint('hotel samui', known).name, 'Hôtel Samui');

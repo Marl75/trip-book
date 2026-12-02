@@ -580,6 +580,27 @@ function dayDiff(a, b) {
   return x !== null && y !== null && y > x ? Math.round((y - x) / 86400000) : 0;
 }
 
+// Hôtel : photo, nom et note, prix à droite, détails en pastilles, actions sur une ligne
+function stayCard(item, open) {
+  const n = Logic.nightsBetween(item.date, item.endDate);
+  const { total, night } = Logic.splitPrice(item.price);
+  const info = Logic.stayInfo(item.notes);
+  const mine = isMyFav(item), others = favsOf(item).filter(e => e !== state.email);
+  const score = stayScore(item);
+  const heart = `<button class="sc-fav ${mine ? 'on' : ''}" data-action="toggle-item-fav" data-id="${esc(item.id)}" aria-pressed="${mine}" aria-label="${esc(mine ? t('removeFav') : t('addFav'))}">${icon('heart', 20, mine)}</button>`;
+  const photos = stayGallery(item);
+  const maps = item.lat != null || item.address ? `<a class="sc-ic" href="${esc(mapsUrl(item.lat, item.lng, item.address || item.title))}" target="_blank" rel="noopener" aria-label="${esc(t('openMaps'))}">${icon('pin', 20)}</a>` : '';
+  const site = safeUrl(item.link) ? `<a class="sc-ic" href="${esc(safeUrl(item.link))}" target="_blank" rel="noopener" aria-label="${esc(t('openLink'))}">${icon('link', 20)}</a>` : '';
+  const chips = [info.freeCancel && `<span class="sc-chip ok">${icon('check', 14)} ${esc(t('freeCancel'))}</span>`, item.time && `<span class="sc-chip">${esc(t('checkInTime'))} ${esc(item.time)}</span>`].filter(Boolean).join('');
+  return `<article class="card sc" ${open} tabindex="0">
+    <div class="sc-ph ${photos ? '' : 'none'}">${photos}${statusTag(item)}${heart}</div>
+    <div class="sc-row"><h3 class="card-title">${esc(item.title)}</h3>${score != null ? `<div class="sc-score"><b>${esc(String(score).replace('.', currentLang === 'fr' ? ',' : '.'))}</b>${info.reviews ? `<small>${esc(info.reviews)} ${esc(t('reviews'))}</small>` : ''}</div>` : ''}</div>
+    <div class="sc-row"><div class="sc-where"><span>${esc(item.address || '')}</span><span>${esc(fmtDate(item.date))}${item.endDate ? ' → ' + esc(fmtDate(item.endDate)) : ''}${n ? ' · ' + esc(nightsLabel(n)) : ''}</span></div>${total ? `<div class="sc-price"><b>${esc(total)}</b>${night ? `<small>${esc(night)}</small>` : ''}</div>` : ''}</div>
+    ${chips ? `<div class="sc-chips">${chips}</div>` : ''}${refRow(item.ref)}${info.rest ? `<p class="card-notes">${esc(info.rest)}</p>` : ''}
+    ${others.length ? `<div class="fav-others">${icon('heart', 14, true)} ${esc(others.map(firstName).join(', '))}${favsOf(item).length >= 2 ? ' · ' + esc(t('favAgree')) : ''}</div>` : ''}
+    <div class="sc-foot">${statusButtons(item, true)}<div class="sc-links">${maps}${site}${item.phone ? `<a class="sc-ic" href="tel:${esc(item.phone.replace(/[^\d+]/g, ''))}" aria-label="${esc(item.phone)}">${icon('phone', 20)}</a>` : ''}</div></div></article>`;
+}
+
 function itemCard(item) {
   const open = `data-action="edit-item" data-id="${esc(item.id)}"`;
   if (item.kind === 'flight') {
@@ -605,15 +626,7 @@ function itemCard(item) {
       <div class="details-toggle">${esc(opened ? t('hideDetails') : t('details'))} ${icon('back', 14)}</div></article>`;
   }
   if (item.kind === 'stay') {
-    const n = Logic.nightsBetween(item.date, item.endDate);
-    return `<article class="card" ${open} tabindex="0">
-      ${stayGallery(item)}
-      <div class="card-kicker">${esc(fmtDate(item.date))}${item.endDate ? ' → ' + esc(fmtDate(item.endDate)) : ''}${n ? ' · ' + esc(nightsLabel(n)) : ''}${statusTag(item)}</div>
-      <h3 class="card-title">${esc(item.title)}${stayScore(item) != null ? ` <span class="score-badge">${esc(String(stayScore(item)).replace('.', currentLang === 'fr' ? ',' : '.'))}</span>` : ''}</h3>
-      ${item.price ? `<div class="price-row">${esc(item.price)}</div>` : ''}
-      ${item.address ? `<div class="card-meta">${esc(item.address)}</div>` : ''}
-      ${item.time ? `<div class="card-meta">${esc(t('checkInTime'))} ${esc(item.time)}</div>` : ''}
-      ${refRow(item.ref)}${notesHtml(item.notes)}${statusButtons(item, true)}${favRow(item, 'toggle-item-fav')}${linkRow(item)}</article>`;
+    return stayCard(item, open);
   }
   if (item.kind === 'transfer') {
     return `<article class="card" ${open} tabindex="0">

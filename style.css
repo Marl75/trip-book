@@ -565,7 +565,7 @@ select.input { appearance: none; background-image: url("data:image/svg+xml,%3Csv
 .vt { display: flex; flex: none; gap: 2px; padding: 4px; border-radius: 14px; background: var(--raised); }
 .vt-btn { width: 44px; height: 40px; display: flex; align-items: center; justify-content: center; border-radius: 10px; color: var(--text-2); }
 .vt-btn.on { background: var(--card); color: var(--green-ink); box-shadow: 0 1px 3px rgba(28,37,48,.12); }
-.hero.compact .hero-img { height: 84px; }
+@media (max-width: 699px) { .hero.compact .hero-img { height: 84px; } }
 .hero.compact .hero-credit { display: none; }
 .map-wrap { position: relative; }
 .trip-map { height: calc(100vh - 420px); height: calc(100dvh - 420px); min-height: 280px; }
@@ -776,3 +776,32 @@ select.input { appearance: none; background-image: url("data:image/svg+xml,%3Csv
 
 .mv-bar { align-items: center; min-height: 44px; }
 .mv-bar .section-title { margin: 0 auto 0 0; }
+
+/* ---------- Carte d'hôtel ---------- */
+.sc-ph { position: relative; margin: -16px -16px 12px; }
+.sc .sc-ph .stay-gallery { margin: 0; }
+.sc-ph .tag-st { position: absolute; top: 12px; left: 12px; margin: 0; padding: 3px 10px; z-index: 1; }
+.sc-fav { position: absolute; top: 6px; right: 8px; z-index: 1; width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; border-radius: 50%; background: rgba(255,255,255,.94); color: #3D4855; }
+.sc-fav.on { color: #C2364A; }
+.sc-ph .gallery-count { top: auto; bottom: 10px; }
+.sc-ph.none { display: flex; align-items: center; justify-content: space-between; margin: 0 0 4px; }
+.sc-ph.none .tag-st, .sc-ph.none .sc-fav { position: static; }
+.sc-row { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+.sc-row + .sc-row { margin-top: 6px; }
+.sc-row .card-title { flex: 1; min-width: 0; line-height: 1.25; }
+.sc-score { flex: none; text-align: right; }
+.sc-score b { display: inline-block; padding: 1px 8px; border-radius: 6px 6px 6px 0; background: var(--green-ink); color: #fff; font-size: 13px; }
+.sc-score small, .sc-price small { display: block; font-size: 12px; color: var(--text-2); white-space: nowrap; }
+.sc-where { flex: 1; min-width: 0; font-size: 13px; color: var(--text-2); }
+.sc-where span { display: block; }
+.sc-price { flex: none; text-align: right; }
+.sc-price b { display: block; font-size: 18px; line-height: 1.2; color: var(--text); white-space: nowrap; }
+.sc-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.sc-chip { display: inline-flex; align-items: center; gap: 4px; padding: 3px 9px; border-radius: 8px; background: var(--raised); font-size: 12.5px; font-weight: 500; color: var(--text); }
+.sc-chip.ok { background: #DDF0E9; color: #0B4F46; }
+.sc .fav-others { margin-top: 8px; color: var(--text-2); }
+.sc-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 12px; }
+.sc-foot .st-row { margin: 0; flex: 1; }
+.sc-foot .btn { min-height: 44px; }
+.sc-links { flex: none; display: flex; gap: 6px; margin-left: auto; }
+.sc-ic { width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; border: 1px solid #C2CBD5; border-radius: 10px; color: #17508F; background: var(--card); }
