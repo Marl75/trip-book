@@ -43,18 +43,17 @@ function friseRow(d) {
   const all = d.events.filter(e => e.type === 'plan').map(e => e.item);
   const stars = all.filter(p => p.star);
   const shown = (stars.length ? stars : all).slice(0, 3);
-  const icons = dayIcons(d);
-  let text;
-  if (shown.length) {
-    text = shown.map(p => `<span class="fr-act ${p.star ? 'star' : ''}">${p.star ? icon('activity', 14, true) : `<span class="dot" style="background:${CAT_COLORS[planCat(p)]}"></span>`}${esc(p.title)}</span>`).join('')
-      + (all.length > shown.length ? `<span class="fr-more">+${all.length - shown.length}</span>` : '');
-  } else if (d.ideas.length) text = `<span class="fr-idea">${esc(t('ideasLabel'))} ${esc(d.ideas.slice(0, 3).map(p => p.title).join(', '))}</span>`;
-  else text = `<span class="fr-free">${esc(icons.length ? t('travelDay') : t('freeDay'))}</span>`;
+  const route = (ic, title) => `<span class="fr-act">${icon(ic, 14)}${esc(title)}</span>`;
+  const moves = d.events.filter(e => e.type === 'flight' || e.type === 'transfer').map(e => route(e.type === 'flight' ? 'flight' : MODE_ICON[e.item.mode] || 'car', [e.time, itemTitle(e.item)].filter(Boolean).join(' ')));
+  const todo = d.pending.map(g => `<span class="fr-todo">${icon(g.kind === 'flight' ? 'flight' : MODE_ICON[g.items[0].mode] || 'car', 14)}${esc(g.title)} · ${esc(t('toDecide', { n: g.items.length }))}</span>`);
+  const acts = shown.map(p => `<span class="fr-act ${p.star ? 'star' : ''}">${p.star ? icon('activity', 14, true) : `<span class="dot" style="background:${CAT_COLORS[planCat(p)]}"></span>`}${esc(p.title)}</span>`).join('')
+    + (all.length > shown.length ? `<span class="fr-more">+${all.length - shown.length}</span>` : '');
+  let text = moves.join('') + todo.join('') + acts;
+  if (!text) text = d.ideas.length ? `<span class="fr-idea">${esc(t('ideasLabel'))} ${esc(d.ideas.slice(0, 3).map(p => p.title).join(', '))}</span>` : `<span class="fr-free">${esc(t(dayIcons(d).length ? 'travelDay' : 'freeDay'))}</span>`;
   return `<button class="fr-day ${d.date === Logic.todayISO() ? 'today' : ''}" data-action="open-day" data-date="${d.date}">
     <span class="fr-date"><b>${esc(fmtDate(d.date, { day: 'numeric' }))}</b>${esc(fmtDate(d.date, { weekday: 'short' }))}</span>
-    <span class="fr-node ${all.length ? 'full' : ''}"></span>
-    <span class="fr-body">${text}</span>
-    <span class="fr-icons">${icons.map(i => icon(i, 16)).join('')}</span></button>`;
+    <span class="fr-node ${all.length || moves.length ? 'full' : ''}"></span>
+    <span class="fr-body">${text}</span></button>`;
 }
 function renderFrise(days) {
   const color = cityColors(days);
@@ -118,10 +117,12 @@ function eventRow(e) {
 function nightRow(d) {
   return d.nights.map(n => `<div class="tl-row night"><div class="tl-time word">${esc(t('nightWord'))}</div><div class="tl-ic">${icon('stay', 16)}</div><div class="tl-body"><button class="tl-main" data-action="edit-item" data-id="${esc(n.id)}"><strong>${esc(n.title)}</strong></button></div></div>`).join('');
 }
-// Vols et hôtels encore en proposition : rappel, sans les mélanger au programme
+// Ce qu'il reste à décider ce jour-là : on choisit ici, sans changer d'écran
 function optionHint(d) {
-  const line = (kind, n) => n ? `<button class="opt-hint" data-action="see-options" data-kind="${kind}">${icon(kind, 16)} ${esc(t(kind + (n > 1 ? 'OptsPl' : 'Opts'), { n }))}</button>` : '';
-  return line('flight', d.flightOptions.length) + (d.nights.length ? '' : line('stay', d.stayOptions.length));
+  const opt = i => `<div class="pk"><button class="pk-main" data-action="edit-item" data-id="${esc(i.id)}"><strong>${esc(i.kind === 'stay' ? i.title : [i.time, i.arrTime].filter(Boolean).join(' → ') || itemTitle(i))}</strong><small>${esc([i.airline || i.company, i.price].filter(Boolean).join(' · '))}</small></button><button class="btn small primary" data-action="set-stage" data-id="${esc(i.id)}" data-to="chosen">${esc(t('choose'))}</button></div>`;
+  const box = (key, ic, title, items) => `<details class="pick" ${state.openPick === key ? 'open' : ''} data-key="${esc(key)}"><summary>${icon(ic, 16)}<span>${esc(title)} · ${esc(t('toDecide', { n: items.length }))}</span></summary>${items.map(opt).join('')}</details>`;
+  return d.pending.map(g => box(g.key, g.kind === 'flight' ? 'flight' : MODE_ICON[g.items[0].mode] || 'car', g.title, g.items)).join('')
+    + (!d.nights.length && d.stayOptions.length ? box('stay' + d.date, 'stay', t('nightHotel'), d.stayOptions) : '');
 }
 
 // ---------- Idées ----------
@@ -174,7 +175,7 @@ function openPlanForm(plan, preset = {}) {
     title: plan ? plan.title : t(preset.status === 'idea' ? 'addIdea' : 'addActivity'),
     fields: [
       { name: 'title', label: t('activityName'), required: true, list: 'plan-places' },
-      { name: 'status', label: t('status'), type: 'select', options: [['planned', t('planned')], ['idea', t('idea')]], half: true },
+      { name: 'status', label: t('status'), type: 'select', options: [['idea', t('st.idea')], ['planned', t('st.chosen')], ['booked', t('st.booked')]], half: true },
       { name: 'date', label: t('day'), type: 'select', options: dayOptions(tripDays(trip), values.date), half: true },
       { name: 'moment', label: t('moment'), type: 'select', options: [['', t('anyTime')], ...MOMENTS.map(m => [m, t('moments.' + m)])], half: true },
       { name: 'time', label: t('exactTime'), type: 'time', half: true },
@@ -262,15 +263,14 @@ function handleDayAction(a, el, trip) {
       openPlanForm(null, { date: d ? d.date : '', status: el.dataset.status || 'planned' });
       return true;
     }
-    case 'edit-plan': if (item) openPlanForm(item); return true;
     case 'star-plan': set({ star: !(item && item.star) }); return true;
-    case 'confirm-idea': set({ status: 'planned' }); return true;
+    case 'confirm-idea': if (item) setStage(item, 'chosen'); return true;
     case 'plan-place':
       if (place) { Store.addSub(trip.id, 'items', { kind: 'plan', star: false, ...planFromPlace(place, el.dataset.date) }); toast(t('planAdded')); }
       return true;
     case 'plan-place-form': if (place) openPlanForm(null, planFromPlace(place, '')); return true;
     case 'see-options':
-      state.ess = el.dataset.kind; state.fav = 'all';
+      state.ess = el.dataset.kind; state.fav = 'all'; setMapOn(el.dataset.kind, false);
       go(`#/trip/${encodeURIComponent(trip.id)}/essentials`);
       return true;
   }

@@ -26,12 +26,12 @@ function viewBar(left) {
 // ---------- Repères ----------
 const hasLoc = x => typeof x.lat === 'number' && typeof x.lng === 'number';
 function stayPoint(s, extra = {}) {
-  const opt = s.status === 'option';
+  const st = Logic.stage(s), opt = st === 'idea';
   const price = stayNight(s), cur = (String(s.price || '').match(/[A-Z]{3}|[€$£฿]/) || [''])[0];
   return {
     key: 'i-' + s.id, lat: s.lat, lng: s.lng, kind: 'stay', title: s.title || '', img: safeImg((s.photos && s.photos[0]) || s.photo),
-    sub: [opt ? t('option') : t('booked'), stayScore(s) != null ? '★ ' + String(stayScore(s)).replace('.', currentLang === 'fr' ? ',' : '.') : '', s.price].filter(Boolean).join(' · '),
-    icon: 'stay', color: opt ? '#FFFFFF' : '#0E2E54', price: price ? `${Math.round(price)} ${cur}`.trim() : '', opt, fav: isMyFav(s),
+    sub: [t('st.' + st), stayScore(s) != null ? '★ ' + String(stayScore(s)).replace('.', currentLang === 'fr' ? ',' : '.') : '', s.price].filter(Boolean).join(' · '),
+    icon: 'stay', color: opt ? '#FFFFFF' : st === 'chosen' ? '#0F7568' : '#0E2E54', price: price ? `${Math.round(price)} ${cur}`.trim() : '', opt, fav: isMyFav(s),
     edit: `data-action="edit-item" data-id="${esc(s.id)}"`, link: safeUrl(s.link), ...extra
   };
 }
@@ -67,28 +67,38 @@ function routeOf(i) {
 function mapData(trip, key) {
   const points = [], lines = [], missing = [];
   const item = i => ({ title: i.title || `${i.from || '—'} → ${i.to || '—'}`, edit: `data-action="${i.kind === 'plan' ? 'edit-plan' : 'edit-item'}" data-id="${esc(i.id)}"` });
+  const opt = s => Logic.stage(s) === 'idea' && Logic.decided(s, state.items) ? { faded: true } : {};
   if (key === 'stay') {
-    staysShown().forEach(s => hasLoc(s) ? points.push(stayPoint(s)) : missing.push(item(s)));
+    staysShown().forEach(s => hasLoc(s) ? points.push(stayPoint(s, opt(s))) : missing.push(item(s)));
     if (state.overlay) state.places.filter(p => hasLoc(p) && (state.stayArea === 'all' || Logic.sameArea(p.area, state.stayArea))).forEach(p => points.push(placePoint(p, { faded: true })));
   } else if (key === 'places') {
     placesShown().forEach(p => hasLoc(p) ? points.push(placePoint(p)) : missing.push({ title: p.name, edit: `data-action="edit-place" data-id="${esc(p.id)}"` }));
     if (state.overlay) state.items.filter(i => i.kind === 'stay' && hasLoc(i) && (state.area === 'all' || Logic.sameArea(stayArea(i), state.area))).forEach(s => points.push(stayPoint(s, { faded: true })));
   } else if (key === 'transfer') {
-    Logic.sortItems(state.items.filter(i => i.kind === 'transfer')).forEach((i, n) => {
-      if (!addRoute(i, String(n + 1), '#1D5FA8', points, lines)) missing.push(item(i));
+    Logic.routeGroups(state.items.filter(i => i.kind === 'transfer')).forEach((g, n) => {
+      const done = g.items.filter(i => Logic.stage(i) !== 'idea');
+      const list = done.length ? done : [pendingItem(g)];
+      list.forEach(i => { if (!addRoute(i, String(n + 1), '#1D5FA8', points, lines)) missing.push(item(i)); });
     });
   } else daysData(trip, points, lines, missing, item);
   return { points, lines, missing };
+}
+// Trajet pas encore choisi : un seul repère pour toutes ses options
+function pendingItem(g) { return { ...g.items[0], id: 'todo-' + g.key, time: '', company: t('toDecide', { n: g.items.length }), link: '', todo: true, firstId: g.items[0].id }; }
+function routeIcon(i) {
+  if (i.kind === 'flight' || /avion|\bvol\b|flight|plane/i.test(i.title || '')) return 'flight';
+  if (i.kind === 'plan') return /bateau|ferry|boat/i.test(i.title || '') ? 'ferry' : planCat(i);
+  return MODE_ICON[i.mode] || 'car';
 }
 function addRoute(i, num, color, points, lines) {
   const r = routeOf(i);
   const at = r && (r.to || r.from);
   if (!at) return false;
-  if (r.from && r.to) lines.push({ pts: [r.from, r.to], color });
+  if (r.from && r.to) lines.push({ pts: [r.from, r.to], color, dash: !!i.todo });
   points.push({
-    key: 'i-' + i.id, lat: at.lat, lng: at.lng, kind: 'route', num, color, icon: MODE_ICON[i.mode] || 'car',
+    key: 'i-' + i.id, lat: at.lat, lng: at.lng, kind: 'route', num, color, icon: routeIcon(i),
     title: i.kind === 'plan' ? i.title : `${i.from} → ${i.to}`, sub: [fmtDate(i.date), i.time, i.company, i.kind === 'transfer' && t('modes.' + (i.mode || 'other'))].filter(Boolean).join(' · '),
-    edit: `data-action="${i.kind === 'plan' ? 'edit-plan' : 'edit-item'}" data-id="${esc(i.id)}"`, link: safeUrl(i.link)
+    edit: i.todo ? `data-action="see-options" data-kind="${i.kind}"` : `data-action="${i.kind === 'plan' ? 'edit-plan' : 'edit-item'}" data-id="${esc(i.id)}"`, link: safeUrl(i.link)
   });
   return true;
 }
@@ -108,6 +118,7 @@ function daysData(trip, points, lines, missing, item) {
       else if (e.type === 'plan' && planPlace(it) && hasLoc(planPlace(it))) points.push(placePoint(planPlace(it), { ...extra, title: it.title, sub: when, edit: item(it).edit }));
       else if (e.type === 'plan' || e.type === 'transfer' || e.type === 'flight') { if (!addRoute(it, num, c, points, lines)) missing.push(item(it)); }
     });
+    d.pending.forEach(g => { addRoute(pendingItem(g), one ? String(++n) : fmtDate(d.date, { day: 'numeric' }), c, points, lines); });
     if (one) {
       const used = new Set(points.map(p => p.key));
       d.nights.filter(s => hasLoc(s) && !d.events.some(e => e.type === 'checkin' && e.item.id === s.id)).forEach(s => points.push(stayPoint(s, { price: '' })));
@@ -120,12 +131,13 @@ function daysData(trip, points, lines, missing, item) {
     const known = knownPoints();
     const stops = Logic.citySegments(days).filter(s => s.label).map(s => ({ s, at: Logic.findPoint(s.label, known) })).filter(x => x.at);
     for (let k = 1; k < stops.length; k++) if (stops[k].s.label !== stops[k - 1].s.label) lines.push({ pts: [stops[k - 1].at, stops[k].at], color: '#0E2E54', dash: true });
-    const shown = new Set();
+    const shown = new Set(), cities = [];
     stops.forEach(({ s, at }) => {
       if (shown.has(s.label)) return; shown.add(s.label);
       const n = days.filter(d => d.city === s.label).length;
-      points.unshift({ key: 'c-' + s.label, lat: at.lat, lng: at.lng, kind: 'city', title: s.label, label: s.label, color: color(s.label), icon: 'pin', sub: t(n > 1 ? 'nDays' : 'nDay', { n }), edit: `data-action="open-day" data-date="${s.days[0].date}"` });
+      cities.push({ key: 'c-' + s.label, lat: at.lat, lng: at.lng, kind: 'city', title: s.label, label: s.label, color: color(s.label), icon: 'pin', sub: t(n > 1 ? 'nDays' : 'nDay', { n }), edit: `data-action="open-day" data-date="${s.days[0].date}"` });
     });
+    points.unshift(...cities);
   }
 }
 

@@ -53,6 +53,13 @@ eq('voyage sans dates ni éléments', L.buildDays({}, []), []);
 eq('dates déduites des réservations', L.buildDays({}, [{ kind: 'stay', date: '2027-01-30', endDate: '2027-02-01' }]).map(d => d.date), ['2027-01-30', '2027-01-31', '2027-02-01']);
 eq('même endroit sans accents', L.sameArea(' Séoul', 'seoul'), true);
 
+const hs = [{ id: 'a', kind: 'stay', status: 'option', date: '2027-01-10', endDate: '2027-01-15' }, { id: 'b', kind: 'stay', status: 'chosen', date: '2027-01-12', endDate: '2027-01-15' }, { id: 'c', kind: 'stay', status: 'option', date: '2027-01-15', endDate: '2027-01-18' }];
+eq('états', [{ status: 'option' }, { status: 'chosen' }, { status: 'booked' }, {}, { kind: 'plan' }, { kind: 'plan', status: 'idea' }].map(L.stage), ['idea', 'chosen', 'booked', 'booked', 'chosen', 'idea']);
+eq('hôtels en concurrence sur les mêmes nuits', [L.rivals(hs[0], hs).map(x => x.id), L.decided(hs[0], hs), L.decided(hs[2], hs)], [['b'], true, false]);
+const fs2 = [{ id: '1', kind: 'transfer', status: 'option', date: '2027-01-10', from: 'Koh Samui', to: 'Koh Phangan', time: '10:30' }, { id: '2', kind: 'transfer', status: 'option', date: '2027-01-10', from: 'koh samui ', to: 'Koh Phangan', time: '08:00' }, { id: '3', kind: 'transfer', status: 'option', date: '2027-01-15', from: 'Koh Samui', to: 'Koh Phangan' }];
+eq('options du même trajet', [L.routeGroups(fs2).map(g => g.items.map(i => i.id)), L.rivals(fs2[0], fs2).map(i => i.id)], [[['2', '1'], ['3']], ['2']]);
+eq('trajet à décider, puis choisi', [L.buildDays({ startDate: '2027-01-10' }, fs2)[0].pending.length, L.buildDays({ startDate: '2027-01-10' }, [{ ...fs2[0], status: 'chosen' }, fs2[1]])[0].pending.length], [1, 0]);
+
 const known = [{ name: 'Koh Samui', lat: 9.5, lng: 100 }, { name: 'Koh', lat: 1, lng: 1 }, { name: 'Hôtel Samui', lat: 2, lng: 2 }];
 eq('trouve une île dans un texte', L.findPoint('Bateau Koh Samui ', known).name, 'Koh Samui');
 eq('nom exact sans accent', L.findPoint('hotel samui', known).name, 'Hôtel Samui');

@@ -130,7 +130,7 @@
       }
       ev.sort((a, b) => a.sort.localeCompare(b.sort) || rank[a.type] - rank[b.type] || String(a.item.title || '').localeCompare(String(b.item.title || '')));
       const nights = stays.filter(s => covers(s, date));
-      const stayOptions = items.filter(i => isStay(i) && i.status === 'option' && covers(i, date));
+      const stayOptions = items.filter(i => isStay(i) && i.status === 'option' && covers(i, date) && !decided(i, items));
       const doc = items.filter(i => i.kind === 'day' && i.date === date).sort((a, b) => (a.id < b.id ? -1 : 1))[0] || null;
       const optAreas = [...new Set(stayOptions.map(areaOf).filter(Boolean))];
       // Ville : saisie à la main > hôtel de la nuit > hôtel quitté ce jour > propositions toutes au même endroit
@@ -139,7 +139,9 @@
       days.push({
         date, city, doc, events: ev, nights, stayOptions,
         ideas: sortItems(booked.filter(i => i.kind === 'plan' && i.status === 'idea' && i.date === date)),
-        flightOptions: items.filter(i => i.kind === 'flight' && i.status === 'option' && i.date === date)
+        // Trajets pas encore choisis ce jour-là, un par question
+        pending: routeGroups(items.filter(i => (i.kind === 'flight' || i.kind === 'transfer') && i.status === 'option' && i.date === date && !decided(i, items))),
+        flightOptions: items.filter(i => i.kind === 'flight' && i.status === 'option' && i.date === date && !decided(i, items))
       });
     }
     return days;
@@ -158,6 +160,32 @@
   function normalizeEmail(e) { return String(e || '').trim().toLowerCase(); }
   function isEmail(e) { return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizeEmail(e)); }
 
+  // ---------- Décider ----------
+  // Les anciens éléments sans statut comptent comme réservés ; une activité sans statut est choisie.
+  function stage(i) {
+    if (i.status === 'option' || i.status === 'idea') return 'idea';
+    if (i.status === 'chosen' || i.status === 'planned' || (i.kind === 'plan' && i.status !== 'booked')) return 'chosen';
+    return 'booked';
+  }
+  const flat = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toLowerCase();
+  const routeKey = i => [i.kind, i.date || '', flat(i.from), flat(i.to)].join('|');
+  // Les autres réponses à la même question : mêmes nuits, ou même trajet le même jour
+  function rivals(i, items) {
+    if (i.kind === 'stay') {
+      if (!i.date) return [];
+      const end = s => s.endDate || addDays(s.date, 1);
+      return items.filter(s => s.kind === 'stay' && s.id !== i.id && s.date && s.date < end(i) && i.date < end(s));
+    }
+    if (i.kind === 'flight' || i.kind === 'transfer') return items.filter(x => x.id !== i.id && i.date && routeKey(x) === routeKey(i));
+    return [];
+  }
+  const decided = (i, items) => rivals(i, items).some(r => stage(r) !== 'idea');
+  function routeGroups(items) {
+    const m = new Map();
+    for (const i of sortItems(items)) { const k = routeKey(i); if (!m.has(k)) m.set(k, { key: k, kind: i.kind, date: i.date || '', title: `${i.from || '—'} → ${i.to || '—'}`, items: [] }); m.get(k).items.push(i); }
+    return [...m.values()];
+  }
+
   // ---------- Carte ----------
   function midPoint(list) {
     const avg = k => list.reduce((s, x) => s + x[k], 0) / list.length;
@@ -173,7 +201,7 @@
     return hit ? { lat: hit.k.lat, lng: hit.k.lng, name: hit.k.name } : null;
   }
 
-  const api = { midPoint, findPoint, addDays, sameArea, buildDays, citySegments, dayValue, todayISO, nightsBetween, tripStatus, parseCoords, parsePlaceName, isShortMapsLink, sortItems, groupByArea, normalizeEmail, isEmail };
+  const api = { stage, rivals, decided, routeGroups, midPoint, findPoint, addDays, sameArea, buildDays, citySegments, dayValue, todayISO, nightsBetween, tripStatus, parseCoords, parsePlaceName, isShortMapsLink, sortItems, groupByArea, normalizeEmail, isEmail };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.Logic = api;
 })(this);

@@ -529,16 +529,14 @@ function renderEssentials() {
         list = list.filter(inFav);
         if (!list.length) return '';
         const sorted = [...favsFirst(list.filter(i => !isOption(i)).sort(cmp)), ...favsFirst(list.filter(isOption).sort(cmp))];
-        const booked = list.filter(i => !isOption(i)).length;
-        return `<section class="section"><h2 class="section-title">${icon('pin', 18)} ${esc(area)} <span class="count">${list.length}</span>${booked ? `<span class="booked-badge">${icon('check', 14)} ${esc(t('bookedN', { n: booked }))}</span>` : ''}</h2>${sorted.map(i => isOption(i) ? `<div class="is-options">${itemCard(i)}</div>` : itemCard(i)).join('')}</section>`;
+        const booked = list.filter(i => Logic.stage(i) === 'booked').length;
+        return `<section class="section"><h2 class="section-title">${icon('pin', 18)} ${esc(area)} <span class="count">${list.length}</span>${booked ? `<span class="booked-badge">${icon('check', 14)} ${esc(t('bookedN', { n: booked }))}</span>` : ''}</h2>${decideList(sorted, itemCard)}</section>`;
       }).join('');
     }
     const shownItems = kind === 'flight' ? all.filter(inFav) : all;
     if (kind === 'transfer' && onMap()) return tabs + viewBar('') + renderMapView(currentTrip());
     body = (kind === 'flight' ? filterBar(['airline', 'fav']) : kind === 'transfer' ? viewBar('') : '')
-      + section(ic, t(KIND_SECTION[kind]), favsFirst(shownItems.filter(i => !isOption(i))))
-      + (kind === 'flight' ? section(ic, t('flightOptions'), favsFirst(shownItems.filter(isOption)), 'is-options') : '')
-      + (kind === 'stay' ? section(ic, t('stayOptions'), all.filter(isOption), 'is-options') : '');
+      + (kind === 'flight' || kind === 'transfer' ? renderRoutes(shownItems) : section(ic, t(KIND_SECTION[kind]), favsFirst(shownItems)));
   }
   return tabs + body;
 }
@@ -591,11 +589,11 @@ function itemCard(item) {
           <button class="pill-link" data-action="edit-item" data-id="${esc(item.id)}">${icon('edit', 16)} ${esc(t('edit'))}</button>
         </div></div>` : '';
     return `<article class="card flight-card ${opened ? 'is-open' : ''}" data-action="toggle-flight" data-id="${esc(item.id)}" tabindex="0" aria-expanded="${opened}">
-      <div class="card-kicker">${esc(fmtDate(item.date) || '')}${item.status === 'option' ? `<span class="tag-option">${esc(t('option'))}</span>` : ''}</div>
+      <div class="card-kicker">${esc(fmtDate(item.date) || '')}${statusTag(item)}</div>
       <div class="route"><span class="route-end">${esc(item.from || '—')}</span><span class="route-line">${icon('flight', 16)}</span><span class="route-end right">${esc(item.to || '—')}</span></div>
       ${item.time || item.arrTime ? `<div class="route-times"><span>${esc(item.time || '')}</span><span>${esc(item.arrTime || '')}${plus ? ` <sup>+${plus}</sup>` : ''}</span></div>` : ''}
       <div class="flight-sum"><span class="card-meta">${esc(item.airline || '')}</span>${item.price ? `<span class="price-row">${esc(item.price)}</span>` : ''}</div>
-      ${favRow(item, 'toggle-item-fav')}
+      ${statusButtons(item, true)}${favRow(item, 'toggle-item-fav')}
       ${details}
       <div class="details-toggle">${esc(opened ? t('hideDetails') : t('details'))} ${icon('back', 14)}</div></article>`;
   }
@@ -603,19 +601,19 @@ function itemCard(item) {
     const n = Logic.nightsBetween(item.date, item.endDate);
     return `<article class="card" ${open} tabindex="0">
       ${stayGallery(item)}
-      <div class="card-kicker">${esc(fmtDate(item.date))}${item.endDate ? ' → ' + esc(fmtDate(item.endDate)) : ''}${n ? ' · ' + esc(nightsLabel(n)) : ''}${item.status === 'option' ? `<span class="tag-option">${esc(t('option'))}</span>` : ''}</div>
+      <div class="card-kicker">${esc(fmtDate(item.date))}${item.endDate ? ' → ' + esc(fmtDate(item.endDate)) : ''}${n ? ' · ' + esc(nightsLabel(n)) : ''}${statusTag(item)}</div>
       <h3 class="card-title">${esc(item.title)}${stayScore(item) != null ? ` <span class="score-badge">${esc(String(stayScore(item)).replace('.', currentLang === 'fr' ? ',' : '.'))}</span>` : ''}</h3>
       ${item.price ? `<div class="price-row">${esc(item.price)}</div>` : ''}
       ${item.address ? `<div class="card-meta">${esc(item.address)}</div>` : ''}
       ${item.time ? `<div class="card-meta">${esc(t('checkInTime'))} ${esc(item.time)}</div>` : ''}
-      ${refRow(item.ref)}${notesHtml(item.notes)}${favRow(item, 'toggle-item-fav')}${linkRow(item)}</article>`;
+      ${refRow(item.ref)}${notesHtml(item.notes)}${statusButtons(item, true)}${favRow(item, 'toggle-item-fav')}${linkRow(item)}</article>`;
   }
   if (item.kind === 'transfer') {
     return `<article class="card" ${open} tabindex="0">
-      <div class="card-kicker">${icon(MODE_ICON[item.mode] || 'car', 14)} ${esc(t('modes.' + (item.mode || 'other')))} · ${esc(fmtDate(item.date))}${item.time ? ' · ' + esc(item.time) : ''}</div>
+      <div class="card-kicker">${icon(MODE_ICON[item.mode] || 'car', 14)} ${esc(t('modes.' + (item.mode || 'other')))} · ${esc(fmtDate(item.date))}${item.time ? ' · ' + esc(item.time) + (item.arrTime ? ' → ' + esc(item.arrTime) : '') : ''}${statusTag(item)}</div>
       <div class="route small"><span class="route-end">${esc(item.from || '—')}</span><span class="route-line"></span><span class="route-end right">${esc(item.to || '—')}</span></div>
-      ${item.company ? `<div class="card-meta">${esc(item.company)}</div>` : ''}
-      ${refRow(item.ref)}${notesHtml(item.notes)}${linkRow({ link: item.link, phone: item.phone })}</article>`;
+      ${item.company ? `<div class="card-meta">${esc(item.company)}</div>` : ''}${item.price ? `<div class="price-row">${esc(item.price)}</div>` : ''}
+      ${refRow(item.ref)}${notesHtml(item.notes)}${statusButtons(item, true)}${linkRow({ link: item.link, phone: item.phone })}</article>`;
   }
   return `<article class="card" ${open} tabindex="0"><h3 class="card-title">${esc(item.title)}</h3>${notesHtml(item.notes)}${linkRow({ link: item.link })}</article>`;
 }
@@ -672,6 +670,7 @@ const favsFirst = list => list.sort((a, b) => favRank(b) - favRank(a));
 const stayNight = i => typeof i.priceNight === 'number' ? i.priceNight : firstNumber(i.price);
 const stayScore = i => typeof i.score === 'number' ? i.score : firstNumber((String(i.notes || '').match(/Note [^0-9]*([0-9]+[.,][0-9])\/10/) || [])[1]);
 // Tri et filtres des hôtels, communs à la liste et à la carte
+const STAGE_RANK = { booked: 0, chosen: 1, idea: 2 };
 const staySorts = {
   date: (a, b) => (a.date || '').localeCompare(b.date || ''),
   price: (a, b) => (stayNight(a) ?? 1e9) - (stayNight(b) ?? 1e9),
@@ -680,7 +679,7 @@ const staySorts = {
 };
 function staysShown() {
   const list = state.items.filter(i => i.kind === 'stay' && (state.stayArea === 'all' || stayArea(i) === state.stayArea) && inFav(i));
-  return Logic.sortItems(list).sort(staySorts[state.staySort] || (() => 0)).sort((a, b) => Number(a.status === 'option') - Number(b.status === 'option'));
+  return Logic.sortItems(list).sort(staySorts[state.staySort] || (() => 0)).sort((a, b) => STAGE_RANK[Logic.stage(a)] - STAGE_RANK[Logic.stage(b)]);
 }
 function knownAreas() {
   return [...new Set([...state.places.map(p => (p.area || '').trim()), ...state.items.map(i => (i.area || '').trim())].filter(Boolean))];
@@ -1230,9 +1229,10 @@ function openShare() {
 }
 
 // ---------- Actions : éléments logistiques ----------
+const stageOptions = () => [['option', t('st.idea')], ['chosen', t('st.chosen')], ['booked', t('st.booked')]];
 function itemFields(kind) {
   if (kind === 'flight') return [
-    { name: 'status', label: t('status'), type: 'select', options: [['booked', t('booked')], ['option', t('option')]], half: true },
+    { name: 'status', label: t('status'), type: 'select', options: stageOptions(), half: true },
     { name: 'price', label: t('price'), ph: '374 SGD', half: true },
     { name: 'from', label: t('from'), ph: t('fromPh'), required: true, half: true },
     { name: 'to', label: t('to'), ph: t('toPh'), required: true, half: true },
@@ -1250,7 +1250,7 @@ function itemFields(kind) {
     { name: 'notes', label: t('notesField'), type: 'textarea' },
   ];
   if (kind === 'stay') return [
-    { name: 'status', label: t('status'), type: 'select', options: [['booked', t('booked')], ['option', t('option')]], half: true },
+    { name: 'status', label: t('status'), type: 'select', options: stageOptions(), half: true },
     { name: 'price', label: t('price'), ph: '200 SGD / nuit', half: true },
     { name: 'title', label: t('hotelName'), required: true },
     { name: 'area', label: t('island'), ph: 'Koh Phangan', list: 'areas-list', half: true },
@@ -1264,11 +1264,14 @@ function itemFields(kind) {
     { name: 'notes', label: t('notesField'), type: 'textarea' },
   ];
   if (kind === 'transfer') return [
+    { name: 'status', label: t('status'), type: 'select', options: stageOptions(), half: true },
+    { name: 'price', label: t('price'), ph: '300 THB', half: true },
     { name: 'mode', label: t('mode'), type: 'select', options: TRANSFER_MODES.map(m => [m, t('modes.' + m)]) },
     { name: 'from', label: t('from'), required: true, half: true },
     { name: 'to', label: t('to'), required: true, half: true },
     { name: 'date', label: t('date'), type: 'date', half: true },
     { name: 'time', label: t('time'), type: 'time', half: true },
+    { name: 'arrTime', label: t('arrTime'), type: 'time', half: true },
     { name: 'company', label: t('company'), half: true },
     { name: 'ref', label: t('bookingRef'), half: true },
     { name: 'phone', label: t('phone'), type: 'tel', half: true },
@@ -1286,7 +1289,7 @@ function openItemForm(kind, item) {
   const trip = currentTrip();
   openForm({
     title: item ? t(kind) : `${t('add')} · ${t(kind)}`,
-    fields: itemFields(kind), values: item || {},
+    fields: itemFields(kind), values: item ? { status: 'booked', ...item } : { status: 'option' },
     withLocation: kind === 'stay', withPhoto: kind === 'stay',
     datalist: kind === 'stay' ? { id: 'areas-list', options: knownAreas().sort() } : null,
     onSave: data => {
@@ -1343,7 +1346,7 @@ document.addEventListener('click', e => {
   const a = el.dataset.action;
   const trip = currentTrip();
   e.preventDefault();
-  if (handleMapAction(a, el) || handleDayAction(a, el, trip)) return;
+  if (handleMapAction(a, el) || handleChooseAction(a, el, trip) || handleDayAction(a, el, trip)) return;
   switch (a) {
     case 'close-sheet': closeSheet(); break;
     case 'menu': openMenu(); break;
@@ -1355,10 +1358,8 @@ document.addEventListener('click', e => {
     case 'share': openShare(); break;
     case 'add-item': chooseItemKind(); break;
     case 'new-item': openItemForm(el.dataset.kind); break;
-    case 'edit-item': { const it = state.items.find(x => x.id === el.dataset.id); if (it) openItemForm(it.kind, it); break; }
     case 'add-place': openPlaceForm(); break;
     case 'add-place-at': if (state.map) state.map.closePopup(); openPlaceForm(null, { lat: +el.dataset.lat, lng: +el.dataset.lng }); break;
-    case 'edit-place': { const p = state.places.find(x => x.id === el.dataset.id); if (p) openPlaceForm(p); break; }
     case 'toggle-item-fav': {
       const it = state.items.find(x => x.id === el.dataset.id);
       if (it && trip) Store.setFav(trip.id, 'items', it.id, state.email, !isMyFav(it));
@@ -1395,6 +1396,13 @@ document.addEventListener('click', e => {
       break;
     }
   }
+}, true);
+
+// Garde ouverte la liste d'options d'un jour quand l'écran se redessine
+document.addEventListener('toggle', e => {
+  if (!e.target.matches || !e.target.matches('.pick')) return;
+  if (e.target.open) state.openPick = e.target.dataset.key;
+  else if (state.openPick === e.target.dataset.key) state.openPick = null;
 }, true);
 
 document.addEventListener('keydown', e => {
