@@ -91,6 +91,11 @@
     const n = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').trim().toLowerCase();
     return n(a) !== '' && n(a) === n(b);
   }
+  // « Koh Samui - Chill & temples » parle bien de Koh Samui
+  function inTitle(title, area) {
+    const n = s => ' ' + String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim() + ' ';
+    return n(area).trim() !== '' && n(title).includes(n(area));
+  }
   const MOMENT_TIME = { morning: '09:00', afternoon: '14:30', evening: '19:30' };
   const MAX_DAYS = 180;
 
@@ -235,7 +240,7 @@
     return hit ? { lat: hit.k.lat, lng: hit.k.lng, name: hit.k.name } : null;
   }
 
-  const api = { eventKey, applyOrder, stayGroups, dayRows, stage, rivals, decided, routeGroups, midPoint, findPoint, addDays, sameArea, buildDays, citySegments, dayValue, todayISO, nightsBetween, tripStatus, parseCoords, parsePlaceName, isShortMapsLink, sortItems, groupByArea, normalizeEmail, isEmail };
+  const api = { inTitle, eventKey, applyOrder, stayGroups, dayRows, stage, rivals, decided, routeGroups, midPoint, findPoint, addDays, sameArea, buildDays, citySegments, dayValue, todayISO, nightsBetween, tripStatus, parseCoords, parsePlaceName, isShortMapsLink, sortItems, groupByArea, normalizeEmail, isEmail };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.Logic = api;
 })(this);

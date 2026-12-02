@@ -127,7 +127,7 @@ function eventRow(e, d) {
   } else if (e.type === 'transfer') {
     ic = MODE_ICON[it.mode] || 'car'; title = `${it.from || '—'} → ${it.to || '—'}`; sub = [t('modes.' + (it.mode || 'other')), it.company];
   } else if (isPlan) {
-    ic = planCat(it); color = CAT_COLORS[ic]; title = it.title; sub = [it.area && !Logic.sameArea(it.area, d.city) ? it.area : '']; // la ville du jour est déjà en titre
+    ic = planCat(it); color = CAT_COLORS[ic]; title = it.title; sub = [it.area && !Logic.inTitle(d.city, it.area) ? it.area : '']; // la ville du jour est déjà en titre
   } else {
     title = t(e.type === 'checkin' ? 'checkinAt' : 'checkoutAt', { name: it.title || '' }); sub = [it.address];
   }
@@ -179,7 +179,7 @@ function planPlace(p) { return p.placeId ? state.places.find(x => x.id === p.pla
 function suggestions(d) {
   if (!d.city) return [];
   const used = new Set(plans().map(p => p.placeId).filter(Boolean));
-  return state.places.filter(p => Logic.sameArea(p.area, d.city) && !p.done && !used.has(p.id))
+  return state.places.filter(p => Logic.inTitle(d.city, p.area) && !p.done && !used.has(p.id))
     .sort((a, b) => favRank(b) - favRank(a) || Number(!!b.reco) - Number(!!a.reco) || (b.rating ?? -1) - (a.rating ?? -1) || (a.name || '').localeCompare(b.name || ''));
 }
 function ideaRow(cat, name, sub, main, btn, badge = '') {

@@ -71,6 +71,8 @@ const od = [{ id: 'a', kind: 'plan', status: 'planned', date: '2027-01-11', time
 const odDay = L.buildDays({ startDate: '2027-01-11' }, od)[0];
 eq('cartes déplacées à la main', [odDay.events.map(e => e.item.id), L.dayRows(odDay, []).map(e => e.item.id)], [['c', 'b', 'a'], ['c', 'b', 'a']]);
 
+eq('titre de jour avec un sous-titre', [L.inTitle('Koh Samui - Chill & temples', 'koh samui'), L.inTitle('Koh Samui', 'Koh Tao'), L.inTitle('Koh Samui', '')], [true, false, false]);
+
 const known = [{ name: 'Koh Samui', lat: 9.5, lng: 100 }, { name: 'Koh', lat: 1, lng: 1 }, { name: 'Hôtel Samui', lat: 2, lng: 2 }];
 eq('trouve une île dans un texte', L.findPoint('Bateau Koh Samui ', known).name, 'Koh Samui');
 eq('nom exact sans accent', L.findPoint('hotel samui', known).name, 'Hôtel Samui');
