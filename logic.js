@@ -138,7 +138,7 @@
       const city = (doc && doc.city) || nights.map(areaOf).find(Boolean) || (optAreas.length === 1 ? optAreas[0] : '') || (leaving && areaOf(leaving)) || '';
       days.push({
         date, city, doc, events: ev, nights, stayOptions,
-        ideas: booked.filter(i => i.kind === 'plan' && i.status === 'idea' && i.date === date),
+        ideas: sortItems(booked.filter(i => i.kind === 'plan' && i.status === 'idea' && i.date === date)),
         flightOptions: items.filter(i => i.kind === 'flight' && i.status === 'option' && i.date === date)
       });
     }
@@ -158,7 +158,22 @@
   function normalizeEmail(e) { return String(e || '').trim().toLowerCase(); }
   function isEmail(e) { return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizeEmail(e)); }
 
-  const api = { addDays, sameArea, buildDays, citySegments, dayValue, todayISO, nightsBetween, tripStatus, parseCoords, parsePlaceName, isShortMapsLink, sortItems, groupByArea, normalizeEmail, isEmail };
+  // ---------- Carte ----------
+  function midPoint(list) {
+    const avg = k => list.reduce((s, x) => s + x[k], 0) / list.length;
+    return { lat: avg('lat'), lng: avg('lng') };
+  }
+  // Situe un nom écrit à la main : hôtel ou lieu exact d'abord, sinon le nom connu le plus long qu'il contient
+  function findPoint(text, known) {
+    const n = s => ' ' + String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim() + ' ';
+    const q = n(text);
+    if (!q.trim()) return null;
+    const list = known.map(k => ({ k, name: n(k.name) })).filter(x => x.name.trim());
+    const hit = list.find(x => x.name === q) || list.filter(x => x.name.trim().length > 2 && q.includes(x.name)).sort((a, b) => b.name.length - a.name.length)[0];
+    return hit ? { lat: hit.k.lat, lng: hit.k.lng, name: hit.k.name } : null;
+  }
+
+  const api = { midPoint, findPoint, addDays, sameArea, buildDays, citySegments, dayValue, todayISO, nightsBetween, tripStatus, parseCoords, parsePlaceName, isShortMapsLink, sortItems, groupByArea, normalizeEmail, isEmail };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.Logic = api;
 })(this);

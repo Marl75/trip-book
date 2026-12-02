@@ -556,3 +556,37 @@ select.input { appearance: none; background-image: url("data:image/svg+xml,%3Csv
 
 /* Lieu recommandé par quelqu'un */
 .reco { display: inline-flex; align-items: center; gap: 4px; align-self: flex-start; margin-bottom: 4px; padding: 2px 8px; border-radius: 6px; background: #F6E2B8; color: var(--ochre-ink); font-size: 12px; font-weight: 700; }
+
+/* ---------- Liste / Carte ---------- */
+.view-bar { display: flex; align-items: center; gap: 8px; margin-bottom: 16px; }
+.view-left { flex: 1; min-width: 0; }
+.view-bar .filter-bar { margin: 0 0 0 -16px; padding-right: 8px; }
+.view-bar .dsegs { margin: 0; }
+.vt { display: flex; flex: none; gap: 2px; padding: 4px; border-radius: 14px; background: var(--raised); }
+.vt-btn { width: 44px; height: 40px; display: flex; align-items: center; justify-content: center; border-radius: 10px; color: var(--text-2); }
+.vt-btn.on { background: var(--card); color: var(--green-ink); box-shadow: 0 1px 3px rgba(28,37,48,.12); }
+.hero.compact .hero-img { height: 84px; }
+.hero.compact .hero-credit { display: none; }
+.map-wrap { position: relative; }
+.trip-map { height: calc(100vh - 420px); height: calc(100dvh - 420px); min-height: 280px; }
+.map-over { position: absolute; z-index: 1; top: 10px; left: 10px; display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 14px; border-radius: 999px; background: var(--card); font-size: 13px; font-weight: 600; box-shadow: 0 1px 4px rgba(28,37,48,.25); }
+.map-over.on { background: var(--green); color: #fff; }
+.pin-tag { position: absolute; transform: translate(-50%, -50%); white-space: nowrap; padding: 4px 9px; border-radius: 999px; border: 2px solid #fff; color: #fff; font: 700 12px 'Plus Jakarta Sans', sans-serif; box-shadow: 0 1px 4px rgba(0,0,0,.35); }
+.pin-tag.city { transform: translate(-50%, -190%); }
+.pin-tag.is-opt { color: #0E2E54; border-color: #1D5FA8; }
+.pin b { font: 700 12px 'Plus Jakarta Sans', sans-serif; }
+.pin.faded, .pin-tag.faded { opacity: .6; }
+.sel .pin, .sel .pin-tag { opacity: 1; outline: 3px solid #D9962B; }
+.map-strip { display: flex; gap: 10px; overflow-x: auto; margin: 12px -16px 0; padding: 3px 16px 8px; scroll-snap-type: x proximity; scroll-padding: 16px; }
+.mc { flex: none; width: 268px; display: flex; gap: 10px; padding: 10px; border-radius: 14px; background: var(--card); border: 1px solid var(--hairline-strong); scroll-snap-align: start; cursor: pointer; }
+.mc.on { border-color: #D9962B; box-shadow: 0 0 0 2px #D9962B; }
+.mc > img, .mc-ic { flex: none; width: 72px; height: 92px; border-radius: 10px; object-fit: cover; background: var(--raised); display: flex; align-items: center; justify-content: center; }
+.mc-body { min-width: 0; flex: 1; display: flex; flex-direction: column; gap: 2px; }
+.mc-body strong, .mc-body small { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.mc-body strong { font-size: 14px; line-height: 1.25; }
+.mc-body small { font-size: 12px; color: var(--text-2); line-height: 1.3; }
+.mc-num { display: inline-block; min-width: 20px; padding: 0 5px; border-radius: 10px; color: #fff; font-size: 12px; text-align: center; }
+.mc-actions { display: flex; gap: 6px; margin-top: auto; padding-top: 4px; }
+.map-missing { margin-top: 10px; font-size: 13px; color: var(--text-2); }
+.map-missing summary { min-height: 40px; display: flex; align-items: center; cursor: pointer; }
+.map-missing .idea-main { display: block; min-height: 40px; }

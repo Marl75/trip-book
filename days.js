@@ -30,7 +30,9 @@ function renderDays(trip) {
   const days = tripDays(trip);
   if (!days.length) return `<div class="empty small"><p>${esc(t('daysNoDates'))}</p><button class="btn primary" data-action="edit-trip">${icon('edit', 18)} ${esc(t('editTrip'))}</button></div>`;
   const seg = v => `<button class="dseg ${state.daysView === v ? 'on' : ''}" data-action="days-view" data-v="${v}" aria-pressed="${state.daysView === v}">${esc(t(v === 'all' ? 'daysAll' : 'daysOne'))}</button>`;
-  return `<div class="dsegs">${seg('all')}${seg('one')}</div>` + (state.daysView === 'all' ? renderFrise(days) : renderOneDay(days)) + renderOutside(days);
+  const bar = viewBar(`<div class="dsegs">${seg('all')}${seg('one')}</div>`);
+  if (onMap()) return bar + (state.daysView === 'one' ? dayStrip(days) : '') + renderMapView(trip);
+  return bar + (state.daysView === 'all' ? renderFrise(days) : renderOneDay(days)) + renderOutside(days);
 }
 
 // ---------- Frise de tout le séjour ----------
@@ -66,12 +68,15 @@ function renderFrise(days) {
 }
 
 // ---------- Un jour ----------
+function dayStrip(days) {
+  const d = currentDay(days), color = cityColors(days), today = Logic.todayISO();
+  return `<div class="strip" id="day-strip">${days.map(x => `<button class="st-day ${x === d ? 'on' : ''} ${x.date === today ? 'today' : ''}" style="--c:${color(x.city)}" data-action="open-day" data-date="${x.date}" aria-pressed="${x === d}" aria-label="${esc(fmtDate(x.date) + ', ' + cityLabel(x))}"><span>${esc(fmtDate(x.date, { weekday: 'short' }))}</span><b>${esc(fmtDate(x.date, { day: 'numeric' }))}</b><i class="${x.events.some(e => e.type === 'plan') ? 'full' : ''}"></i></button>`).join('')}</div>`;
+}
 function renderOneDay(days) {
   const d = currentDay(days);
   const i = days.indexOf(d);
   const color = cityColors(days);
-  const today = Logic.todayISO();
-  const strip = `<div class="strip" id="day-strip">${days.map(x => `<button class="st-day ${x === d ? 'on' : ''} ${x.date === today ? 'today' : ''}" style="--c:${color(x.city)}" data-action="open-day" data-date="${x.date}" aria-pressed="${x === d}" aria-label="${esc(fmtDate(x.date) + ', ' + cityLabel(x))}"><span>${esc(fmtDate(x.date, { weekday: 'short' }))}</span><b>${esc(fmtDate(x.date, { day: 'numeric' }))}</b><i class="${x.events.some(e => e.type === 'plan') ? 'full' : ''}"></i></button>`).join('')}</div>`;
+  const strip = dayStrip(days);
   const nav = (x, dir) => x ? `<button class="icon-btn ${dir}" data-action="open-day" data-date="${x.date}" aria-label="${esc(t(dir === 'prev' ? 'prevDay' : 'nextDay'))}">${icon('back')}</button>` : '<span class="icon-btn"></span>';
   const head = `<div class="day-head" style="--c:${color(d.city)}">${nav(days[i - 1], 'prev')}
     <button class="day-title" data-action="edit-day" data-date="${d.date}"><small>${esc(t('dayN', { n: i + 1, total: days.length }))} · ${esc(fmtDate(d.date, { weekday: 'long', day: 'numeric', month: 'long' }))}</small><strong>${esc(cityLabel(d))} ${icon('edit', 14)}</strong></button>
@@ -238,14 +243,14 @@ function handleDayAction(a, el, trip) {
   const set = data => { if (item) Store.updateSub(trip.id, 'items', item.id, data); };
   switch (a) {
     case 'days-view':
-      state.daysView = el.dataset.v;
+      state.daysView = el.dataset.v; resetMap();
       try { localStorage.setItem('tripbook-days', state.daysView); } catch {}
       render();
       return true;
     case 'open-day': {
       const fromAll = state.daysView === 'all';
       state.day = el.dataset.date;
-      state.daysView = 'one';
+      state.daysView = 'one'; resetMap();
       render();
       if (fromAll) { const band = $('.band'); window.scrollTo(0, Math.min(window.scrollY, band.offsetTop + band.offsetHeight)); }
       return true;

@@ -53,5 +53,12 @@ eq('voyage sans dates ni éléments', L.buildDays({}, []), []);
 eq('dates déduites des réservations', L.buildDays({}, [{ kind: 'stay', date: '2027-01-30', endDate: '2027-02-01' }]).map(d => d.date), ['2027-01-30', '2027-01-31', '2027-02-01']);
 eq('même endroit sans accents', L.sameArea(' Séoul', 'seoul'), true);
 
+const known = [{ name: 'Koh Samui', lat: 9.5, lng: 100 }, { name: 'Koh', lat: 1, lng: 1 }, { name: 'Hôtel Samui', lat: 2, lng: 2 }];
+eq('trouve une île dans un texte', L.findPoint('Bateau Koh Samui ', known).name, 'Koh Samui');
+eq('nom exact sans accent', L.findPoint('hotel samui', known).name, 'Hôtel Samui');
+eq('endroit inconnu', [L.findPoint('Singapour', known), L.findPoint('', known)], [null, null]);
+eq('milieu', L.midPoint([{ lat: 0, lng: 2 }, { lat: 2, lng: 4 }]), { lat: 1, lng: 3 });
+eq('idées triées par heure', L.buildDays({ startDate: '2027-01-10' }, [{ id: 'b', kind: 'plan', status: 'idea', date: '2027-01-10', time: '12:30' }, { id: 'a', kind: 'plan', status: 'idea', date: '2027-01-10', time: '07:30' }])[0].ideas.map(i => i.id), ['a', 'b']);
+
 console.log(`${ok} ok, ${ko} échec(s)`);
 process.exit(ko ? 1 : 0);
