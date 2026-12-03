@@ -822,7 +822,8 @@ function placeGroups() {
   // Tri par note : meilleure note d'abord, puis le plus d'avis ; les lieux sans note à la fin
   if (state.sort === 'rating') groups.forEach(g => g.list.sort((a, b) =>
     (b.rating ?? -1) - (a.rating ?? -1) || (b.ratingCount || 0) - (a.ratingCount || 0) || (a.name || '').localeCompare(b.name || '')));
-  groups.forEach(g => favsFirst(g.list));
+  // Dans chaque ville : par type, puis mes favoris, puis le nom ou la note (tri stable)
+  groups.forEach(g => favsFirst(g.list).sort((a, b) => CATEGORIES.indexOf(placeCat(a)) - CATEGORIES.indexOf(placeCat(b))));
   return groups;
 }
 const placesShown = () => placeGroups().flatMap(g => g.list);
