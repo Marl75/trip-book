@@ -1,7 +1,7 @@
 // Textes FR / EN. La langue suit le navigateur ; ?lang=fr|en la force et le menu Langue (ou FR · EN à la connexion) mémorise un choix.
 const I18N = {
   fr: {
-    appName: 'Suivre mon voyage',
+    appName: 'Carnet de voyage',
     appTagline: 'Tout le voyage au même endroit, à partager',
     emailPh: 'E-mail', passwordPh: 'Mot de passe',
     login: 'Se connecter', register: 'Créer un compte', forgot: 'Mot de passe oublié ?', or: 'ou',
@@ -75,7 +75,7 @@ const I18N = {
     // Partage
     share: 'Partager', shareTitle: 'Partager le voyage', shareText: 'Les personnes ajoutées voient et modifient tout le voyage. Elles se connectent avec cette adresse e-mail.',
     owner: 'Propriétaire', you: 'toi', addEmail: 'Ajouter', emailInvitePh: 'adresse@exemple.com',
-    invite: 'Envoyer l’invitation', inviteMsg: 'Tu as maintenant accès au voyage « {trip} » sur Suivre mon voyage. Connecte-toi avec {email} : {url}',
+    invite: 'Envoyer l’invitation', inviteMsg: 'Tu as maintenant accès au voyage « {trip} » sur Carnet de voyage. Connecte-toi avec {email} : {url}',
     removeMember: 'Retirer', alreadyMember: 'Cette personne a déjà accès.', maxMembers: '10 personnes maximum.',
     onlyOwner: 'Seule la personne qui a créé le voyage peut gérer le partage.', leaveTrip: 'Quitter ce voyage',
     confirmLeave: 'Quitter « {name} » ? Tu n’y auras plus accès.',
@@ -84,7 +84,7 @@ const I18N = {
     mapEmpty: 'Les lieux et hôtels avec un emplacement apparaissent ici.', addHere: 'Ajouter un lieu ici',
   },
   en: {
-    appName: 'Follow My Trip',
+    appName: 'Travel Book',
     appTagline: 'Your whole trip in one place, ready to share',
     emailPh: 'Email', passwordPh: 'Password',
     login: 'Sign in', register: 'Create account', forgot: 'Forgot password?', or: 'or',
@@ -154,7 +154,7 @@ const I18N = {
     photoTooBig: 'Image too large, try another one.',
     share: 'Share', shareTitle: 'Share the trip', shareText: 'People you add can see and edit the whole trip. They sign in with this email address.',
     owner: 'Owner', you: 'you', addEmail: 'Add', emailInvitePh: 'name@example.com',
-    invite: 'Send invitation', inviteMsg: 'I added you to the trip “{trip}” on Follow My Trip. Sign in with {email}: {url}',
+    invite: 'Send invitation', inviteMsg: 'I added you to the trip “{trip}” on Travel Book. Sign in with {email}: {url}',
     removeMember: 'Remove', alreadyMember: 'This person already has access.', maxMembers: '10 people at most.',
     onlyOwner: 'Only the trip owner can manage sharing.', leaveTrip: 'Leave this trip',
     confirmLeave: 'Leave “{name}”? You’ll lose access.',

@@ -1,4 +1,4 @@
-# Suivre mon voyage · Follow My Trip
+# Carnet de voyage · Travel Book
 
 Progressive web app for one trip at a time: flights, stays, transfers and notes, plus your own pins (restaurants, beaches, temples, activities) grouped by area, on a list and on a map. A trip can be shared with other people, who see and edit everything.
 

@@ -1,6 +1,6 @@
 {
-  "name": "Suivre mon voyage · Follow My Trip",
-  "short_name": "Mon voyage",
+  "name": "Carnet de voyage · Travel Book",
+  "short_name": "Carnet voyage",
   "description": "Vols, hôtels, transferts et lieux d'un voyage, à partager / Flights, stays, transfers and places for a trip, ready to share",
   "start_url": "./",
   "scope": "./",

@@ -1,5 +1,5 @@
 // ============================================================
-// Suivre mon voyage / Follow My Trip
+// Carnet de voyage / Travel Book
 // Un voyage = vols, hébergements, transferts, notes + lieux épinglés,
 // partagé avec d'autres personnes (accès complet en lecture/écriture).
 // ============================================================
