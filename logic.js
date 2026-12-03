@@ -1,6 +1,7 @@
 // Pure functions shared by the app and the tests (no DOM, no Firebase).
 (function (root) {
   const DAY = 86400000;
+  const Airports = typeof module !== 'undefined' && module.exports ? require('./airports.js') : root.Airports;
 
   // 'YYYY-MM-DD' -> UTC midnight timestamp (null if empty/invalid)
   function dayValue(iso) {
@@ -193,7 +194,21 @@
     return 'booked';
   }
   const flat = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toLowerCase();
-  const routeKey = i => [i.kind, i.date || '', flat(i.from), flat(i.to)].join('|');
+  // « CDG Paris » et « Paris CDG » sont le même aéroport (vols seulement)
+  const endKey = (i, v) => (i.kind === 'flight' && Airports.code(v)) || flat(v);
+  const routeKey = i => [i.kind, i.date || '', endKey(i, i.from), endKey(i, i.to)].join('|');
+  // Les vols d'un même billet, aller d'abord ; un vol simple est seul
+  function ticketLegs(i, items) {
+    if (i.kind !== 'flight' || !i.ticketId) return [i];
+    const legs = items.filter(x => x.kind === 'flight' && x.ticketId === i.ticketId).sort((x, y) => (x.leg || 0) - (y.leg || 0));
+    return legs.length ? legs : [i];
+  }
+  const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
+  // Deux valeurs d'un même champ sans en perdre une
+  function joinValues(a, b, sep) {
+    const x = String(a || '').trim(), y = String(b || '').trim();
+    return !y || x === y ? x : !x ? y : x + sep + y;
+  }
   // Les autres réponses à la même question : mêmes nuits, ou même trajet le même jour
   function rivals(i, items) {
     if (i.kind === 'stay') {
@@ -201,10 +216,35 @@
       const end = s => s.endDate || addDays(s.date, 1);
       return items.filter(s => s.kind === 'stay' && s.id !== i.id && s.date && s.date < end(i) && i.date < end(s));
     }
-    if (i.kind === 'flight' || i.kind === 'transfer') return items.filter(x => x.id !== i.id && i.date && routeKey(x) === routeKey(i));
+    if (i.kind === 'flight' || i.kind === 'transfer') return items.filter(x => x.id !== i.id && !(i.ticketId && x.ticketId === i.ticketId) && i.date && routeKey(x) === routeKey(i));
     return [];
   }
-  const decided = (i, items) => rivals(i, items).some(r => stage(r) !== 'idea');
+  // Un billet est tranché dès qu'un de ses vols l'est
+  const decided = (i, items) => ticketLegs(i, items).some(l => rivals(l, items).some(r => stage(r) !== 'idea'));
+  // Changer l'étape d'un élément : tout son billet suit, et les choix concurrents (billets entiers) redeviennent des idées.
+  // Ce qui est réservé ne bouge jamais.
+  function stageChange(i, to, items) {
+    const legs = ticketLegs(i, items);
+    const back = new Map();
+    if (to !== 'idea') legs.forEach(l => rivals(l, items).filter(r => stage(r) === 'chosen').forEach(r => ticketLegs(r, items).filter(x => stage(x) === 'chosen').forEach(x => back.set(x.id, x))));
+    return { legs, back: [...back.values()] };
+  }
+  // Vols à afficher : un bloc par trajet, un aller-retour représenté par son aller
+  function flightGroups(list, items) {
+    const reps = new Map();
+    list.forEach(i => { const a = ticketLegs(i, items)[0]; reps.set(a.id, a); });
+    const m = new Map();
+    for (const a of sortItems([...reps.values()])) {
+      const legs = ticketLegs(a, items), k = legs.map(routeKey).join('+');
+      if (!m.has(k)) {
+        const [x, y] = legs, name = l => `${l.from || '—'} → ${l.to || '—'}`;
+        const same = y && endKey(x, x.from) === endKey(y, y.to) && endKey(x, x.to) === endKey(y, y.from);
+        m.set(k, { key: k, title: !y ? name(x) : same ? `${x.from || '—'} ⇄ ${x.to || '—'}` : legs.map(l => `${Airports.code(l.from) || l.from || '—'} → ${Airports.code(l.to) || l.to || '—'}`).join(' · '), dates: legs.map(l => l.date || ''), items: [] });
+      }
+      m.get(k).items.push(a);
+    }
+    return [...m.values()];
+  }
   function routeGroups(items) {
     const m = new Map();
     for (const i of sortItems(items)) { const k = routeKey(i); if (!m.has(k)) m.set(k, { key: k, kind: i.kind, date: i.date || '', title: `${i.from || '—'} → ${i.to || '—'}`, items: [] }); m.get(k).items.push(i); }
@@ -272,7 +312,7 @@
     return words.every(w => text.includes(w));
   }
 
-  const api = { matchesSearch, splitPrice, stayInfo, isTransferDay, islandOf, inTitle, eventKey, applyOrder, stayGroups, dayRows, stage, rivals, decided, routeGroups, midPoint, findPoint, addDays, sameArea, buildDays, citySegments, dayValue, todayISO, nightsBetween, tripStatus, parseCoords, parsePlaceName, isShortMapsLink, sortItems, groupByArea, normalizeEmail, isEmail };
+  const api = { ticketLegs, newId, joinValues, stageChange, flightGroups, matchesSearch, splitPrice, stayInfo, isTransferDay, islandOf, inTitle, eventKey, applyOrder, stayGroups, dayRows, stage, rivals, decided, routeGroups, midPoint, findPoint, addDays, sameArea, buildDays, citySegments, dayValue, todayISO, nightsBetween, tripStatus, parseCoords, parsePlaceName, isShortMapsLink, sortItems, groupByArea, normalizeEmail, isEmail };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.Logic = api;
 })(this);

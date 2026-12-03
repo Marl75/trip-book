@@ -199,6 +199,12 @@ function createFirebaseStore() {
       const FV = firebase.firestore.FieldValue;
       trips().doc(tripId).collection(sub).doc(id).update({ favBy: on ? FV.arrayUnion(email) : FV.arrayRemove(email) }).catch(fail);
     },
+    // Plusieurs éléments d'un coup (les deux vols d'un billet) : tout est écrit, ou rien
+    saveItems(tripId, ops) {
+      const col = trips().doc(tripId).collection('items'), b = db.batch();
+      ops.forEach(o => o.remove ? b.delete(col.doc(o.id)) : o.id ? b.update(col.doc(o.id), { ...o.data, updatedAt: ts() }) : b.set(col.doc(), { ...o.data, createdAt: ts() }));
+      b.commit().catch(fail);
+    },
     deleteSub(tripId, sub, id) { trips().doc(tripId).collection(sub).doc(id).delete().catch(fail); },
   };
 }
@@ -232,6 +238,15 @@ function createDemoStore() {
       const p = get(key(sub, tripId)).find(x => x.id === id);
       const set = new Set(p.favBy || []); on ? set.add(email) : set.delete(email);
       p.favBy = [...set]; emit(key(sub, tripId));
+    },
+    saveItems(tripId, ops) {
+      const k = key('items', tripId);
+      ops.forEach(o => {
+        if (o.remove) data.items[tripId] = get(k).filter(x => x.id !== o.id);
+        else if (o.id) Object.assign(get(k).find(x => x.id === o.id), o.data);
+        else get(k).push({ id: uid(), ...o.data });
+      });
+      emit(k);
     },
     deleteSub(tripId, sub, id) { const k = key(sub, tripId); data[sub][tripId] = get(k).filter(x => x.id !== id); emit(k); },
   };
@@ -547,7 +562,7 @@ function renderEssentials() {
     const shownItems = all;
     if (kind === 'transfer' && onMap()) return tabs + viewBar('') + renderMapView(currentTrip());
     body = (kind === 'flight' ? filterBar(['airline']) : kind === 'transfer' ? viewBar('') : '')
-      + (kind === 'flight' || kind === 'transfer' ? renderRoutes(shownItems) : section(ic, t(KIND_SECTION[kind]), favsFirst(shownItems)));
+      + (kind === 'flight' ? renderFlights(shownItems) : kind === 'transfer' ? renderRoutes(shownItems) : section(ic, t(KIND_SECTION[kind]), favsFirst(shownItems)));
   }
   return tabs + body;
 }
@@ -609,6 +624,7 @@ function stayCard(item, open) {
 function itemCard(item) {
   const open = `data-action="edit-item" data-id="${esc(item.id)}"`;
   if (item.kind === 'flight') {
+    if (isRound(item)) return ticketCard(item);
     // Vol : l'essentiel d'abord (trajet, horaires, compagnie, prix) ; le reste se déplie
     const plus = dayDiff(item.date, item.arrDate);
     const opened = state.openFlights.has(item.id);
@@ -1282,24 +1298,6 @@ function openShare() {
 // ---------- Actions : éléments logistiques ----------
 const stageOptions = () => [['option', t('st.idea')], ['chosen', t('st.chosen')], ['booked', t('st.booked')]];
 function itemFields(kind) {
-  if (kind === 'flight') return [
-    { name: 'status', label: t('status'), type: 'select', options: stageOptions(), half: true },
-    { name: 'price', label: t('price'), ph: '374 SGD', half: true },
-    { name: 'from', label: t('from'), ph: t('fromPh'), required: true, half: true },
-    { name: 'to', label: t('to'), ph: t('toPh'), required: true, half: true },
-    { name: 'date', label: t('depDate'), type: 'date', half: true },
-    { name: 'time', label: t('depTime'), type: 'time', half: true },
-    { name: 'arrDate', label: t('arrDate'), type: 'date', half: true },
-    { name: 'arrTime', label: t('arrTime'), type: 'time', half: true },
-    { name: 'airline', label: t('airline'), half: true },
-    { name: 'number', label: t('flightNo'), ph: 'TG931', half: true },
-    { name: 'ref', label: t('bookingRef'), half: true },
-    { name: 'terminal', label: t('terminal'), half: true },
-    { name: 'seat', label: t('seat'), half: true },
-    { name: 'baggage', label: t('baggage'), half: true },
-    { name: 'link', label: t('airlineLink'), type: 'url', ph: t('linkPh') },
-    { name: 'notes', label: t('notesField'), type: 'textarea' },
-  ];
   if (kind === 'stay') return [
     { name: 'status', label: t('status'), type: 'select', options: stageOptions(), half: true },
     { name: 'price', label: t('price'), ph: '200 SGD / nuit', half: true },
@@ -1337,6 +1335,7 @@ function itemFields(kind) {
 }
 
 function openItemForm(kind, item) {
+  if (kind === 'flight') return openFlightForm(item);
   const trip = currentTrip();
   openForm({
     title: item ? t(kind) : `${t('add')} · ${t(kind)}`,

@@ -14,22 +14,21 @@ function statusTag(i) {
   const s = Logic.stage(i);
   return `<span class="tag-st ${s}">${s === 'booked' ? icon('check', 12) : ''}${esc(t('st.' + s))}</span>`;
 }
-// Le bouton suivant dans le parcours, plus le retour en arrière
+// Le bouton suivant dans le parcours ; « choisi » peut redevenir une idée
 function statusButtons(i, small) {
   if (!CHOOSABLE.includes(i.kind)) return '';
   const s = Logic.stage(i), cls = small ? 'btn small' : 'btn';
   const b = (to, label, main) => `<button class="${cls} ${main ? 'primary' : ''}" data-action="set-stage" data-id="${esc(i.id)}" data-to="${to}">${esc(t(label))}</button>`;
   if (s === 'idea') return `<div class="st-row">${b('chosen', 'choose', true)}</div>`;
   if (s === 'chosen') return `<div class="st-row">${b('booked', 'markBooked', true)}${b('idea', 'unchoose')}</div>`;
-  return small ? '' : `<div class="st-row">${b('chosen', 'unbook')}</div>`;
+  return ''; // réservé : on ne revient en arrière que dans le formulaire (champ Statut)
 }
 function setStage(i, to) {
   const trip = currentTrip();
   const word = to === 'booked' ? 'booked' : to === 'chosen' ? chosenWord(i.kind) : ideaWord(i.kind);
-  Store.updateSub(trip.id, 'items', i.id, { status: word });
-  // Un seul choix à la fois : l'ancien choix redevient une idée (jamais ce qui est réservé)
-  const back = to === 'idea' ? [] : Logic.rivals(i, state.items).filter(r => Logic.stage(r) === 'chosen');
-  back.forEach(r => Store.updateSub(trip.id, 'items', r.id, { status: 'option' }));
+  // Un seul choix à la fois : l'ancien choix redevient une idée (jamais ce qui est réservé) ; un aller-retour bouge en entier
+  const { legs, back } = Logic.stageChange(i, to, state.items);
+  Store.saveItems(trip.id, [...legs.map(x => ({ id: x.id, data: { status: word } })), ...back.map(x => ({ id: x.id, data: { status: 'option' } }))]);
   toast(back.length ? t('swapped', { name: itemTitle(back[0]) }) : t('toast.' + to));
 }
 const itemTitle = i => i.title || `${i.from || '—'} → ${i.to || '—'}`;
@@ -43,7 +42,7 @@ function decideList(list, card) {
   return done.map(card).join('') + (open.length ? `<div class="is-options">${open.map(card).join('')}</div>` : '')
     + (late.length ? `<details class="others"><summary>${esc(t(late.length > 1 ? 'otherOptsPl' : 'otherOpts', { n: late.length }))}</summary><div class="is-options">${late.map(card).join('')}</div></details>` : '');
 }
-// Vols et transferts : un bloc par trajet et par jour
+// Transferts (vols : flights.js) : un bloc par trajet et par jour
 function renderRoutes(list) {
   return Logic.routeGroups(list).map(g => `<section class="section"><h2 class="section-title">${icon(g.items[0].kind === 'flight' ? 'flight' : MODE_ICON[g.items[0].mode] || 'car', 18)} ${esc(g.title)} <span class="count">${esc(fmtDate(g.date) || t('undated'))}</span></h2>${decideList(g.items, itemCard)}</section>`).join('');
 }
@@ -67,7 +66,9 @@ function openView(x, kind) {
     add(t('date'), when);
     add(t('depTime'), x.kind === 'stay' ? '' : x.time); add(t('checkInTime'), x.kind === 'stay' ? x.time : '');
     add(t('arrTime'), x.arrTime); add(t('moment'), x.kind === 'plan' && x.moment ? t('moments.' + x.moment) : '');
-    add(t('price'), x.price); add(t('address'), x.address); add(t('mode'), x.kind === 'transfer' ? t('modes.' + (x.mode || 'other')) : '');
+    const pair = x.kind === 'flight' ? legsOf(x).find(l => l.id !== x.id) : null;
+    if (pair) add(t(pair.leg === 1 ? 'outbound' : 'returnLeg'), [fmtDate(pair.date), itemTitle(pair)].filter(Boolean).join(' · '));
+    add(t('price'), flightPrice(x)); add(t('address'), x.address); add(t('mode'), x.kind === 'transfer' ? t('modes.' + (x.mode || 'other')) : '');
     add(t('airline'), x.airline); add(t('flightNo'), x.number); add(t('company'), x.company); add(t('terminal'), x.terminal); add(t('seat'), x.seat); add(t('baggage'), x.baggage);
   }
   const place = !isPlace && x.kind === 'plan' ? planPlace(x) : null;

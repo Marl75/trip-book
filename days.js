@@ -58,7 +58,7 @@ function tripRow(r) {
   const k = 'sel|' + it.id, open = state.openRow === k && others.length;
   const ic = it.kind === 'stay' ? 'stay' : it.kind === 'flight' ? 'flight' : MODE_ICON[it.mode] || 'car';
   const title = it.kind === 'stay' ? it.title : [it.time, itemTitle(it)].filter(Boolean).join(' · ');
-  const sub = it.kind === 'stay' ? it.price : [it.airline || it.company, it.price].filter(Boolean).join(' · ');
+  const sub = it.kind === 'stay' ? it.price : [it.airline || it.company, flightPrice(it)].filter(Boolean).join(' · ');
   return `<div class="vr"><button class="vr-main" data-action="edit-item" data-id="${esc(it.id)}">${icon(ic, 20)}<span class="vr-t">${esc(title)}${sub ? `<small>${esc(sub)}</small>` : ''}</span></button>${statusTag(it)}${others.length ? `<button class="vr-ch" data-action="row-toggle" data-key="${esc(k)}" aria-expanded="${!!open}">${esc(t('change'))}</button>` : ''}</div>${open ? rowOptions(others) : ''}`;
 }
 function rowOptions(items) {
@@ -69,7 +69,7 @@ function pickRow(i) {
   const main = i.kind === 'stay' ? i.title : [i.time, i.arrTime].filter(Boolean).join(' → ') || itemTitle(i);
   const score = i.kind === 'stay' && stayScore(i) != null ? '★ ' + String(stayScore(i)).replace('.', currentLang === 'fr' ? ',' : '.') : '';
   const fav = i.kind !== 'flight' && favsOf(i).length ? '♥ ' + favsOf(i).map(e => e === state.email ? t('you') : firstName(e)).join(', ') : '';
-  return `<div class="pk"><button class="pk-main" data-action="edit-item" data-id="${esc(i.id)}"><strong>${esc(main)}</strong><small>${esc([i.airline || i.company, score, i.price, fav].filter(Boolean).join(' · '))}</small></button><button class="btn small primary" data-action="set-stage" data-id="${esc(i.id)}" data-to="chosen">${esc(t('choose'))}</button></div>`;
+  return `<div class="pk"><button class="pk-main" data-action="edit-item" data-id="${esc(i.id)}"><strong>${esc(main)}</strong><small>${esc([i.airline || i.company, score, flightPrice(i), fav].filter(Boolean).join(' · '))}</small></button><button class="btn small primary" data-action="set-stage" data-id="${esc(i.id)}" data-to="chosen">${esc(t('choose'))}</button></div>`;
 }
 function renderFrise(days) {
   const color = cityColors(days);

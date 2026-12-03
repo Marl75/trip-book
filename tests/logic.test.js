@@ -93,5 +93,27 @@ const wat = { name: 'Wat Chedi Luang', notes: 'Vieille ville et temples. Fermé 
 eq('recherche : nom, note, accents, plusieurs mots', ['', 'chedi', 'FERME', 'luang vieille', 'luang plage'].map(q => L.matchesSearch(wat, q)), [true, true, true, true, false]);
 eq('recherche sans note', [L.matchesSearch({ name: 'Wat' }, 'wat'), L.matchesSearch({ name: 'Wat' }, 'x')], [true, false]);
 
+
+// Aéroports et aller-retour
+const A = require('../airports.js');
+eq('codes uniques', new Set(A.LIST.map(a => a.code)).size, A.LIST.length);
+eq('code lu', ['CDG Paris', 'Paris (CDG)', 'paris', 'cdg', 'VOL XXX'].map(A.code), ['CDG', 'CDG', '', 'CDG', '']);
+eq('recherche', ['bangk', 'CDG', 'séoul', 'seoul inch', 'x'].map(q => A.search(q).map(a => a.code).slice(0, 2)), [['BKK', 'DMK'], ['CDG'], ['ICN', 'GMP'], ['ICN'], []]);
+const fl = (id, from, to, date, status, ticketId = '', leg = 0) => ({ id, kind: 'flight', from, to, date, status, ticketId, leg });
+const tk = [fl('r', 'BKK Bangkok', 'CDG Paris', '2027-01-26', 'option', 'T', 2), fl('a', 'CDG Paris', 'BKK Bangkok', '2027-01-12', 'option', 'T', 1),
+  fl('a2', 'Paris CDG', 'BKK Bangkok', '2027-01-12', 'chosen', 'U', 1), fl('r2', 'BKK Bangkok', 'CDG Paris', '2027-01-27', 'chosen', 'U', 2), fl('s', 'BKK Bangkok', 'CDG Paris', '2027-01-26', 'booked')];
+eq('aller d’abord', L.ticketLegs(tk[0], tk).map(i => i.id), ['a', 'r']);
+eq('pas rival de son propre billet', L.rivals(tk[1], tk).map(i => i.id), ['a2']);
+const ch = L.stageChange(tk[0], 'chosen', tk);
+eq('choisir le retour choisit tout le billet', ch.legs.map(i => i.id), ['a', 'r']);
+eq('le billet concurrent entier redevient une idée, jamais le réservé', ch.back.map(i => i.id), ['a2', 'r2']);
+eq('remettre en idée ne touche pas les autres', L.stageChange(tk[0], 'idea', tk).back, []);
+eq('retour tranché avec son aller', L.decided(tk[0], tk.slice(0, 3)), true);
+const gr = L.flightGroups(tk, tk);
+eq('une carte par billet', gr.map(g => g.items.map(i => i.id)), [['a'], ['a2'], ['s']]);
+eq('titre', [gr[0].title, gr[0].dates], ['CDG Paris ⇄ BKK Bangkok', ['2027-01-12', '2027-01-26']]);
+eq('anciens vols inchangés', L.ticketLegs({ id: 'z', kind: 'flight' }, tk).length, 1);
+eq('valeurs gardées', [L.joinValues('5 €', '7 €', ' + '), L.joinValues('A', 'A', ' / '), L.joinValues('', 'B', ' / ')], ['5 € + 7 €', 'A', 'B']);
+
 console.log(`${ok} ok, ${ko} échec(s)`);
 process.exit(ko ? 1 : 0);
