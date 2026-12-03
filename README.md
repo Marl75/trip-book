@@ -34,6 +34,10 @@ trips/{tripId}/places/{id} name, category, area, lat, lng, notes, link, photo, p
 
 Members are matched by **verified** email address (`email_verified` in the rules). Without that check, anyone could create an account with an invited person's address and read the trip. Email/password accounts get a verification link at sign-up; Google accounts are already verified.
 
+## Privacy
+
+`privacy-policy.html` (French and English): update it, and its date, when the app stores new data or uses a new outside service.
+
 ## Deploy
 
 1. Run `./tools/bump-version.sh` (new `?v=` on `style.css` and the scripts in `index.html`, so installed apps pick up the new files at once), then host the folder on any static host (GitHub Pages like the other apps).

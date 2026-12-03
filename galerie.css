@@ -115,3 +115,6 @@ body{font-family:'Instrument Sans',system-ui,sans-serif}
 .menu-lang{border-top:1px solid var(--border);border-bottom:1px solid var(--border);margin-bottom:8px;padding-top:12px}
 .menu-lang-title{display:flex;align-items:center;gap:12px;padding:0 8px;font-weight:600}
 .menu-lang .opt{padding-left:40px}
+
+.menu-privacy{display:flex;align-items:center;min-height:44px;padding:0 8px;font-size:14px;color:#6B6B6B;text-decoration:underline;text-underline-offset:4px}
+a.lang-switch{display:inline-block;color:#6B6B6B;text-decoration:underline;text-underline-offset:4px}

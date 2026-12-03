@@ -1380,7 +1380,8 @@ function openMenu() {
       <div class="menu-lang-title">${icon('globe')} ${esc(t('language'))}</div>
       <div class="opt-list">${[['auto', t('langAuto')], ['fr', 'Français'], ['en', 'English']].map(([v, label]) => `<button class="opt ${langPref === v ? 'on' : ''}" data-action="set-lang" data-lang="${v}" aria-pressed="${langPref === v}"><span class="opt-label"${v === 'auto' ? '' : ` lang="${v}"`}>${esc(label)}</span><span class="opt-check">${langPref === v ? icon('check', 18) : ''}</span></button>`).join('')}</div>
     </div>
-    <button class="menu-item" data-action="logout">${icon('logout')} ${esc(t('logout'))}</button>`);
+    <button class="menu-item" data-action="logout">${icon('logout')} ${esc(t('logout'))}</button>
+    <a class="menu-privacy" href="privacy-policy.html?lang=${currentLang}">${esc(t('privacy'))}</a>`);
 }
 
 // ---------- Délégation des clics ----------
