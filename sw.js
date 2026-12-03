@@ -1,11 +1,11 @@
 // Fichiers de l'appli : réseau d'abord, en revalidant toujours auprès du serveur (pas de copie HTTP périmée),
 // cache si hors connexion. index.html charge style.css?v=… et app.js?v=… : tools/bump-version.sh change ce numéro.
 // Bibliothèques, polices et tuiles : cache d'abord. Changer CACHE_NAME seulement si la liste ci-dessous change.
-const CACHE_NAME = 'trip-book-v5';
+const CACHE_NAME = 'trip-book-v6';
 const STATIC_ASSETS = [
   './', './index.html', './manifest.json',
   './icons/icon.svg', './icons/icon-192.png',
-  'https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap',
+  'https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&display=swap',
   'https://unpkg.com/leaflet@1.9.4/dist/leaflet.css',
   'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js',
   'https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css',

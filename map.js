@@ -36,7 +36,7 @@ function stayPoint(s, extra = {}) {
   return {
     key: 'i-' + s.id, id: s.id, lat: s.lat, lng: s.lng, kind: 'stay', title: s.title || '', img: safeImg((s.photos && s.photos[0]) || s.photo),
     sub: [t('st.' + st), stayScore(s) != null ? '★ ' + String(stayScore(s)).replace('.', currentLang === 'fr' ? ',' : '.') : '', s.price].filter(Boolean).join(' · '),
-    icon: 'stay', color: opt ? '#FFFFFF' : st === 'chosen' ? '#0F7568' : '#0E2E54', price: price ? `${Math.round(price)} ${cur}`.trim() : '', opt, fav: isMyFav(s),
+    icon: 'stay', color: opt ? '#FFFFFF' : st === 'chosen' ? '#0F7568' : '#111111', price: price ? `${Math.round(price)} ${cur}`.trim() : '', opt, fav: isMyFav(s),
     edit: `data-action="edit-item" data-id="${esc(s.id)}"`, link: safeUrl(s.link), ...extra
   };
 }
@@ -83,7 +83,7 @@ function mapData(trip, key) {
     Logic.routeGroups(state.items.filter(i => i.kind === 'transfer')).forEach((g, n) => {
       const done = g.items.filter(i => Logic.stage(i) !== 'idea');
       const list = done.length ? done : [pendingItem(g)];
-      list.forEach(i => { if (!addRoute(i, String(n + 1), '#1D5FA8', points, lines)) missing.push(item(i)); });
+      list.forEach(i => { if (!addRoute(i, String(n + 1), '#111111', points, lines)) missing.push(item(i)); });
     });
   } else daysData(trip, points, lines, missing, item);
   return { points, lines, missing };
@@ -135,7 +135,7 @@ function daysData(trip, points, lines, missing, item) {
   if (!one) {
     const known = knownPoints();
     const stops = Logic.citySegments(days).filter(s => s.label).map(s => ({ s, at: Logic.findPoint(s.label, known) })).filter(x => x.at);
-    for (let k = 1; k < stops.length; k++) if (stops[k].s.label !== stops[k - 1].s.label) lines.push({ pts: [stops[k - 1].at, stops[k].at], color: '#0E2E54', dash: true });
+    for (let k = 1; k < stops.length; k++) if (stops[k].s.label !== stops[k - 1].s.label) lines.push({ pts: [stops[k - 1].at, stops[k].at], color: '#111111', dash: true });
     const shown = new Set(), cities = [];
     stops.forEach(({ s, at }) => {
       if (shown.has(s.label)) return; shown.add(s.label);
@@ -152,7 +152,7 @@ function renderMapView(trip) {
   const { points, missing } = mapData(trip, key);
   const other = key === 'stay' ? 'showPlaces' : key === 'places' ? 'showStays' : '';
   const card = p => `<article class="mc ${state.mapSel === p.key ? 'on' : ''}" data-action="map-select" data-key="${esc(p.key)}" tabindex="0">
-    ${p.img ? `<img src="${esc(p.img)}" alt="" loading="lazy">` : `<span class="mc-ic" style="color:${p.color === '#FFFFFF' ? '#1D5FA8' : p.color}">${icon(p.icon, 22)}</span>`}
+    ${p.img ? `<img src="${esc(p.img)}" alt="" loading="lazy">` : `<span class="mc-ic" style="color:${p.color === '#FFFFFF' ? '#111111' : p.color}">${icon(p.icon, 22)}</span>`}
     <div class="mc-body"><strong>${p.num ? `<b class="mc-num" style="background:${p.color}">${esc(p.num)}</b> ` : ''}${esc(p.title)}</strong><small>${esc(p.sub)}</small>
       <div class="mc-actions"><button class="mini-btn" ${p.edit}>${esc(t('details'))}</button>${p.kind === 'route' ? '' : `<a class="mini-btn" href="${esc(mapsUrl(p.lat, p.lng))}" target="_blank" rel="noopener">Maps</a>`}${p.link ? `<a class="mini-btn" href="${esc(p.link)}" target="_blank" rel="noopener" aria-label="${esc(t('openLink'))}">${icon('link', 16)}</a>` : ''}</div></div></article>`;
   return `<div class="map-wrap"><div id="trip-map" class="trip-map"></div>

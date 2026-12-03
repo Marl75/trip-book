@@ -1,0 +1,112 @@
+/* Design « Galerie » : grandes photos, blanc, noir et filets fins.
+   Chargé après style.css, qui garde la structure. Pour revenir en arrière : retirer ce fichier de index.html. */
+:root{--green:#111;--green-dark:#333;--green-ink:#111;--tint:#F4F4F2;--tint-strong:#E9E9E6;--on-brand-2:#666;--route-dash:#B9B9B4;--focus-ring:rgba(0,0,0,.12);--bg:#fff;--card:#fff;--text:#111;--text-2:#555;--text-3:#6B6B6B;--border:#E6E6E3;--raised:#F4F4F2;--hairline:#E6E6E3;--hairline-strong:#DADAD6;--ochre:#111;--ochre-ink:#fff}
+body{font-family:'Instrument Sans',system-ui,sans-serif}
+.topbar{background:rgba(255,255,255,.94)}
+.brand img{display:none}.brand{font-weight:500;color:#555;font-size:15px}
+.page-title,.band h1{font-weight:500;letter-spacing:-.03em}
+.page-title{font-size:44px;line-height:1;margin:8px 0 24px}
+.trip-card{position:relative;border:0;border-radius:4px}
+.trip-card:hover{transform:none;box-shadow:none}
+.trip-card-cover{height:400px}
+.trip-card+.trip-card .trip-card-cover{height:240px}
+.trip-card-band{position:absolute;inset:auto 0 0 0;background:linear-gradient(transparent,rgba(0,0,0,.66));padding:88px 20px 20px}
+.trip-card-title{font-size:34px;font-weight:500;letter-spacing:-.03em;line-height:1.1}
+.trip-card-sub{color:#fff;font-size:14px}
+.trip-card-band .chip-status{top:auto;bottom:20px;transform:none;right:20px}
+.chip-status{background:#fff;color:#111;font-weight:500;border-radius:4px}
+.trip-card-shared{position:absolute;top:8px;left:8px;background:rgba(255,255,255,.94);border-radius:4px;padding:4px 8px;color:#111}
+.section-title,.fr-head h2{font-weight:500;letter-spacing:-.02em}
+.section-title{font-size:26px;margin-bottom:12px}.section-title .ic{display:none}
+.count{background:none;font-weight:400;font-size:14px;padding:0}
+.card,.card:hover{background:none;border-radius:0;border-top:1px solid #111;padding:16px 0 20px}
+.card-title,.route-end,.place-name,.tl-main strong{font-weight:500}
+.route-end{font-size:24px;letter-spacing:-.02em;line-height:1.15}
+.route-line .ic,.card:hover .route-line .ic{background:#fff}.route-line{border-top:1px solid #bbb}
+.route-times{font-weight:400;font-size:15px;color:#555}
+.is-options .card{border:0;border-top:1px dashed #999;background:none}
+.ref-row code,.ref-row .mini-btn,.pill-link{background:#F4F4F2}
+.tag-st.booked,.tag-st.chosen{background:none;color:#111;padding:0;font-weight:500;font-size:13px}
+.tag-st.idea{background:none;color:#6B6B6B;padding:0;font-weight:400;font-size:13px}
+.sc-ph .tag-st{background:#fff;padding:4px 10px;border-radius:4px;color:#111}
+.sc-ph,.stay-gallery,.is-options .stay-gallery{margin:-16px 0 16px;border-radius:0}
+.sc .stay-gallery img{height:240px}
+.card.sc{border:0;padding-bottom:28px}
+.sc-price b{font-weight:500}.sc-chip.ok{background:#F4F4F2;color:#111}
+.sc-ic,.mv-btn{border-color:#DADAD6;color:#111;border-radius:50%}
+.btn{border-radius:999px;font-weight:500}.mini-btn{font-weight:500}
+.ess-tabs,.dsegs,.vt{background:none;padding:0;border-radius:0;gap:20px}
+.ess-tabs{display:flex;border-bottom:1px solid var(--border);margin-bottom:24px}
+.ess-tab{flex-direction:row;min-height:44px;padding:0;border-radius:0;font-size:15px;font-weight:400;color:#6B6B6B}
+.ess-tab .ic,.ess-n{display:none}
+.ess-tab.on,.dseg.on{box-shadow:inset 0 -2px #111;background:none;border-radius:0;font-weight:500}
+.dsegs{display:flex}.dseg{font-weight:400;font-size:15px;min-height:44px;border-radius:0}
+.vt{gap:0}.vt-btn.on{box-shadow:none;background:#F4F4F2;border-radius:50%}.vt-btn{width:44px;height:44px}
+.fpill,.fpill.on{border-radius:999px;box-shadow:none;font-weight:500}
+.vr-count{font-weight:400;color:#555}
+.fr-seg{margin-bottom:48px}
+.fr-head{background:none;color:#111;padding:0 0 12px;border-radius:0;border-bottom:1px solid #111}
+.fr-head h2{font-size:34px;line-height:1.05;letter-spacing:-.03em}.fr-head span{color:#6B6B6B}
+.vd{padding:8px 0;border-bottom:1px solid var(--border)}
+.vd-date b{font-size:20px;font-weight:500}
+.vr,.vr.todo{border:0;background:none;border-radius:0;padding:4px 0;margin:0}
+.vr.hl{border:0}.vr.hl .vr-t{font-weight:600}
+.vr.todo{background:#F4F4F2;padding:8px 12px;border-radius:4px}
+.vr-t{font-weight:500}.vr>.ic,.vr-main>.ic,.vr-ic{color:#111!important}
+.idea-strip{border:0;padding:4px 0;margin:0}.idea-strip span{font-style:normal}
+.ideas.maybe{border:0;border-radius:4px}
+.st-day{border:0;border-radius:4px}.st-day b{font-weight:500;font-size:19px}
+.day-title strong{font-size:34px;font-weight:500;letter-spacing:-.03em;line-height:1.1}
+.day-notes{background:#F4F4F2}
+.tl-ic{background:#fff!important;border:1px solid #111;color:#111}.tl-body,.tl-body.is-plan{background:none;border:0;padding:4px 0 12px}
+.tl-row.night .tl-ic{background:#fff!important}
+.place-list{grid-template-columns:repeat(2,minmax(0,1fr));gap:28px 12px}
+.place{flex-direction:column;gap:8px;padding:0;border:0;border-radius:0;position:relative}
+.place-img{width:100%;height:auto;aspect-ratio:4/5;border-radius:4px}
+.place-body{padding:0}.place-cat{flex-wrap:wrap;gap:0 6px}.place .dot{display:none}.rating{margin:0;color:#111;font-weight:500}.rating small{display:none}
+.place-name{font-size:17px;line-height:1.2}.place-top{flex-wrap:wrap}.reco{margin:0;background:#F4F4F2;color:#111;font-weight:500}
+.place .fav-btn{position:absolute;top:4px;right:4px;background:rgba(255,255,255,.94);border:0;border-radius:50%;width:44px;height:44px}
+.place .fav-btn.on{background:#fff}
+.place .place-actions .mini-btn:not(.fav-btn){border:0;padding:0;min-width:0;text-decoration:underline;text-underline-offset:3px;background:none}
+.place-actions{gap:0 14px}
+.sheet{border-radius:8px 8px 0 0}.sheet-head h2{font-weight:500;font-size:24px;letter-spacing:-.02em}
+.kind-btn,.members li,.loc-result{border-radius:4px;background:#F4F4F2}
+@media(max-width:999px){
+.hero .hero-img{height:300px}.hero.compact .hero-img{height:240px}
+.hero::after{content:'';position:absolute;inset:40% 0 0;background:linear-gradient(transparent,rgba(0,0,0,.72));pointer-events:none}
+.hero-credit{display:none}
+.band{position:relative;z-index:2;margin-top:-104px;height:104px;background:none;align-items:flex-end;padding:0 20px 20px}
+.band h1{font-size:44px;line-height:1}.band-sub{color:#fff;margin-top:8px}
+.avatar{border-color:#fff;background:#fff}
+.page{padding:20px}
+.tabs{position:fixed;top:auto;bottom:calc(16px + var(--safe-bottom));left:16px;right:88px;margin:0;max-width:320px;background:#111;border:0;border-radius:999px;padding:4px;z-index:30}
+.tab{min-height:48px;border:0;border-radius:999px;color:#C9C9C9;font-weight:500;font-size:13px;gap:6px}
+.tab.active{background:#fff;color:#111}.tab .ic{display:none}
+.in-trip .fab{right:16px;bottom:calc(16px + var(--safe-bottom));width:56px;height:56px;padding:0;justify-content:center;box-shadow:none}.in-trip .fab span{display:none}
+.fab{box-shadow:none;font-weight:500}.toast{bottom:90px}
+}
+@media(min-width:1000px){.band{background:#fff;color:#111}.tab.active{background:#F4F4F2}.place-list{grid-template-columns:repeat(auto-fill,minmax(200px,1fr))}.trip-card+.trip-card .trip-card-cover,.trip-card-cover{height:440px}}
+.section:has(.flight-card) .section-title{font-size:17px}
+.vd-date{width:60px}.vd-date b{letter-spacing:-.04em}
+
+@media(max-width:999px){.app.in-trip{padding-bottom:calc(120px + var(--safe-bottom))}}
+.section-title .count{white-space:nowrap;flex:none;margin-left:auto}
+/* Couleur de ville : seulement une pastille */
+.fr-head h2::before{content:'';display:inline-block;width:12px;height:12px;border-radius:50%;background:var(--c);margin-right:10px;vertical-align:middle}
+.day-title strong{color:#111}.vd.today .vd-date b{color:#111}
+/* Nombre d'éléments à côté de chaque sous-onglet */
+.ess-n,.ess-tab.on .ess-n{display:block;position:static;background:none;min-width:0;height:auto;padding:0;color:#6B6B6B;font-size:12px;font-weight:400}
+.ess-tab{gap:4px}.ess-tabs{gap:14px;justify-content:space-between}
+.section-title .count+.booked-badge{margin-left:0}
+.booked-badge{background:none;padding:0;font-size:13px;font-weight:500;letter-spacing:0}
+.section:has(.flight-card,.route) .section-title{font-size:18px}
+.pin-tag.is-opt{color:#111;border-color:#111}
+.pin-tag,.pin b{font-family:'Instrument Sans',system-ui,sans-serif}
+/* Voyage sans photo de couverture */
+.hero .hero-img.cover-empty,.trip-card-cover.cover-empty{background:#C9C9C4;color:#555}
+@media(max-width:999px){.hero::after{inset:30% 0 0}}
+@media(min-width:1000px){.ess-tabs{justify-content:flex-start;gap:28px}}
+@media(max-width:359px){.tab{font-size:12px}.ess-tab{font-size:14px}.ess-tabs{gap:8px}}
+@media(min-width:1000px){.page-title{min-height:52px;margin:0 0 32px}.app:not(.in-trip)>.fab{top:80px}}
+.tag,.tag-option{background:#E9E9E6;color:#111;font-weight:500}
+@media(min-width:1000px){.app:not(.in-trip)>.fab{top:68px}}

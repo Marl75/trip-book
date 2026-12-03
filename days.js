@@ -119,7 +119,7 @@ function renderOneDay(days) {
 function eventRow(e, d) {
   const it = e.item;
   const isPlan = e.type === 'plan';
-  let ic = 'stay', title = '', sub = [], color = '#0E2E54';
+  let ic = 'stay', title = '', sub = [], color = '#111111';
   if (e.type === 'flight') {
     const plus = dayDiff(it.date, it.arrDate);
     ic = 'flight'; title = `${it.from || '—'} → ${it.to || '—'}`;
