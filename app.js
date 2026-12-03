@@ -921,7 +921,7 @@ function readForm(form, fields) {
 }
 
 // Formulaire générique avec composants optionnels (emplacement, photo)
-function openForm({ title, fields, values = {}, withLocation, withPhoto, onSave, onDelete, deleteConfirm, datalist }) {
+function openForm({ title, fields, values = {}, withLocation, withPhoto, withFav, onSave, onDelete, deleteConfirm, datalist }) {
   const loc = withLocation ? { lat: values.lat ?? null, lng: values.lng ?? null } : null;
   const photo = withPhoto ? { photo: values.photo || '', photoCredit: values.photoCredit || '' } : null;
   const body = `<form class="form" novalidate>
@@ -929,6 +929,7 @@ function openForm({ title, fields, values = {}, withLocation, withPhoto, onSave,
       ${datalist ? `<datalist id="${datalist.id}">${datalist.options.map(o => `<option value="${esc(o)}">`).join('')}</datalist>` : ''}
       ${withLocation ? locationPickerHtml() : ''}
       ${withPhoto ? `<div class="field"><label>${esc(t('photo'))}</label><div class="photo-slot" data-photo-slot></div></div>` : ''}
+      ${withFav ? `<div class="field form-fav"><button type="button" class="btn fav-btn" data-form-fav aria-pressed="false"></button></div>` : ''}
       <div class="form-actions">
         ${onDelete ? `<button type="button" class="btn danger" data-form-delete>${icon('trash', 18)} ${esc(t('delete'))}</button>` : ''}
         <button type="submit" class="btn primary">${esc(t('save'))}</button>
@@ -938,13 +939,24 @@ function openForm({ title, fields, values = {}, withLocation, withPhoto, onSave,
     const cleanups = [];
     if (loc) cleanups.push(mountLocationPicker(sheet, loc, form));
     if (photo) mountPhotoSlot($('[data-photo-slot]', sheet), photo, () => form.elements.name?.value || form.elements.title?.value || form.elements.area?.value || '');
+    let fav = false;
+    const favBtn = $('[data-form-fav]', form);
+    if (favBtn) {
+      const drawFav = () => {
+        favBtn.classList.toggle('on', fav);
+        favBtn.setAttribute('aria-pressed', fav);
+        favBtn.innerHTML = `${icon('heart', 18, fav)} <span>${esc(t(fav ? 'favorite' : 'addFav'))}</span>`;
+      };
+      favBtn.addEventListener('click', () => { fav = !fav; drawFav(); });
+      drawFav();
+    }
     form.addEventListener('submit', e => {
       e.preventDefault();
       const data = readForm(form, fields);
       if (!data) return;
       if (loc) Object.assign(data, { lat: loc.lat, lng: loc.lng });
       if (photo) Object.assign(data, photo);
-      onSave(data);
+      onSave(data, fav);
       closeSheet();
       toast(t('saved'));
     });
@@ -1359,8 +1371,8 @@ function openPlaceForm(place, at) {
     ],
     datalist: { id: 'areas-list', options: areas },
     values: place || { ...(at || {}), category: state.cat !== 'all' ? state.cat : 'other', area: state.area !== 'all' ? state.area : '' },
-    withLocation: true, withPhoto: true,
-    onSave: data => place ? Store.updateSub(trip.id, 'places', place.id, data) : Store.addSub(trip.id, 'places', { ...data, done: false, favBy: [] }),
+    withLocation: true, withPhoto: true, withFav: !place,
+    onSave: (data, fav) => place ? Store.updateSub(trip.id, 'places', place.id, data) : Store.addSub(trip.id, 'places', { ...data, done: false, favBy: fav ? [state.email] : [] }),
     onDelete: place ? () => Store.deleteSub(trip.id, 'places', place.id) : null
   });
 }
