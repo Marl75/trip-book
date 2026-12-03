@@ -1,5 +1,5 @@
 // ============================================================
-// Trip Book / Carnet de route
+// Suivre mon voyage / Follow My Trip
 // Un voyage = vols, hébergements, transferts, notes + lieux épinglés,
 // partagé avec d'autres personnes (accès complet en lecture/écriture).
 // ============================================================
@@ -127,7 +127,7 @@ function safeUrl(u) {
 }
 function safeImg(u) {
   const s = String(u || '');
-  return /^(https:\/\/|data:image\/)/i.test(s) ? s : '';
+  return /^(https:\/\/|data:image\/)/i.test(s) || (DEMO && /^demo\/[\w-]+\.jpg$/.test(s)) ? s : '';
 }
 function uid() { return Math.random().toString(36).slice(2, 10) + Date.now().toString(36); }
 
@@ -411,7 +411,7 @@ function render() {
 }
 
 function demoBanner() {
-  return `<div class="demo-banner">${esc(t('demoBanner'))} <a href="${esc(location.pathname)}">${esc(t('demoExit'))}</a></div>`;
+  return `<div class="demo-banner">${esc(t('demoBanner'))} <a href="${esc(location.pathname)}">${esc(t('demoExit'))}</a> · <a href="demo/credits.html">Photos</a></div>`;
 }
 
 function coverHtml(trip, cls) {

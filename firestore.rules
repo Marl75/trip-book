@@ -1,7 +1,7 @@
 rules_version = '2';
 
-// Règles du projet Firebase partagé par My Trips (mes-voyages) et Trip Book.
-// Ce fichier REMPLACE celui de My Trips : il garde sa règle et ajoute celles de Trip Book.
+// Règles du projet Firebase partagé par My Trips (mes-voyages) et Suivre mon voyage (dépôt trip-book).
+// Ce fichier REMPLACE celui de My Trips : il garde sa règle et ajoute celles de Suivre mon voyage (dépôt trip-book).
 
 service cloud.firestore {
   match /databases/{database}/documents {
@@ -11,7 +11,7 @@ service cloud.firestore {
       allow read, write: if request.auth != null && request.auth.uid == userId;
     }
 
-    // ---------- Trip Book ----------
+    // ---------- Suivre mon voyage (dépôt trip-book) ----------
     // Un voyage est visible et modifiable par les adresses de memberEmails.
     // L'adresse doit être vérifiée : sinon n'importe qui pourrait créer un compte
     // avec l'e-mail d'une personne invitée et voir le voyage à sa place.
