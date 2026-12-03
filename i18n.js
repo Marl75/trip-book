@@ -1,4 +1,4 @@
-// Textes FR / EN. La langue suit le navigateur ; ?lang=fr|en la force et le bouton FR · EN la mémorise.
+// Textes FR / EN. La langue suit le navigateur ; ?lang=fr|en la force et le menu Langue (ou FR · EN à la connexion) mémorise un choix.
 const I18N = {
   fr: {
     appName: 'Carnet de route',
@@ -78,7 +78,7 @@ const I18N = {
     onlyOwner: 'Seule la personne qui a créé le voyage peut gérer le partage.', leaveTrip: 'Quitter ce voyage',
     confirmLeave: 'Quitter « {name} » ? Tu n’y auras plus accès.',
     offline: 'Hors connexion : les changements seront envoyés au retour du réseau.',
-    saved: 'Enregistré', deleted: 'Supprimé', back: 'Retour', menu: 'Menu', language: 'English',
+    saved: 'Enregistré', deleted: 'Supprimé', back: 'Retour', menu: 'Menu', language: 'Langue', langAuto: 'Automatique (langue de l’appareil)',
     mapEmpty: 'Les lieux et hôtels avec un emplacement apparaissent ici.', addHere: 'Ajouter un lieu ici',
   },
   en: {
@@ -155,17 +155,26 @@ const I18N = {
     onlyOwner: 'Only the trip owner can manage sharing.', leaveTrip: 'Leave this trip',
     confirmLeave: 'Leave “{name}”? You’ll lose access.',
     offline: 'Offline: changes will sync when you’re back online.',
-    saved: 'Saved', deleted: 'Deleted', back: 'Back', menu: 'Menu', language: 'Français',
+    saved: 'Saved', deleted: 'Deleted', back: 'Back', menu: 'Menu', language: 'Language', langAuto: 'Automatic (device language)',
     mapEmpty: 'Places and stays with a location show up here.', addHere: 'Add a place here',
   }
 };
 
-let currentLang = (() => {
+// Choix de la personne : 'auto' (langue de l'appareil), 'fr' ou 'en'. Gardé sur cet appareil.
+let langPref = (() => {
   const q = new URLSearchParams(location.search).get('lang');
   if (q === 'fr' || q === 'en') return q;
   try { const s = localStorage.getItem('tripbook-lang'); if (s === 'fr' || s === 'en') return s; } catch {}
-  return (navigator.language || 'fr').toLowerCase().startsWith('fr') ? 'fr' : 'en';
+  return 'auto';
 })();
+// Première langue de l'appareil que l'appli connaît ; anglais si aucune.
+function deviceLang() {
+  const list = navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language || 'fr'];
+  const known = list.map(l => l.toLowerCase().slice(0, 2)).find(l => l === 'fr' || l === 'en');
+  return known || 'en';
+}
+const resolveLang = pref => (pref === 'auto' ? deviceLang() : pref);
+let currentLang = resolveLang(langPref);
 
 function t(key, vars) {
   const path = key.split('.');
@@ -175,10 +184,17 @@ function t(key, vars) {
   return vars ? v.replace(/\{(\w+)\}/g, (_, k) => (vars[k] ?? '')) : v;
 }
 
-function setLang(lang) {
-  currentLang = lang;
-  try { localStorage.setItem('tripbook-lang', lang); } catch {}
-  document.documentElement.lang = lang;
+function setLang(pref) {
+  langPref = pref;
+  try { pref === 'auto' ? localStorage.removeItem('tripbook-lang') : localStorage.setItem('tripbook-lang', pref); } catch {}
+  // Le choix fait dans l'appli passe avant un ?lang= resté dans l'adresse
+  const url = new URL(location.href);
+  if (url.searchParams.has('lang')) { url.searchParams.delete('lang'); history.replaceState(history.state, '', url); }
+  useLang();
+}
+function useLang() {
+  currentLang = resolveLang(langPref);
+  document.documentElement.lang = currentLang;
   applyStaticI18n();
 }
 

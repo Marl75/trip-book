@@ -110,3 +110,8 @@ body{font-family:'Instrument Sans',system-ui,sans-serif}
 @media(min-width:1000px){.page-title{min-height:52px;margin:0 0 32px}.app:not(.in-trip)>.fab{top:80px}}
 .tag,.tag-option{background:#E9E9E6;color:#111;font-weight:500}
 @media(min-width:1000px){.app:not(.in-trip)>.fab{top:68px}}
+
+/* Menu : choix de la langue */
+.menu-lang{border-top:1px solid var(--border);border-bottom:1px solid var(--border);margin-bottom:8px;padding-top:12px}
+.menu-lang-title{display:flex;align-items:center;gap:12px;padding:0 8px;font-weight:600}
+.menu-lang .opt{padding-left:40px}

@@ -14,7 +14,7 @@ Companion to [My Trips](https://github.com/Marl75/mes-voyages): same Firebase pr
 - **Location**: search an address, paste a Google Maps link (coordinates and place name are read from it), or tap the mini map. Short `maps.app.goo.gl` links carry no coordinates: the app says so
 - **Cover photo** per trip, and a photo per place: from the phone (resized and compressed in the browser, stored in Firestore) or searched on Wikimedia Commons (credit shown)
 - **Sharing** by email address; invitation sent with the phone's share sheet or by email. Only the owner manages members; a member can leave
-- French / English (`?lang=fr|en`, or the menu), offline use (service worker + Firestore cache)
+- French / English: device language by default, or a choice in the menu (kept on the device); `?lang=fr|en` forces it, offline use (service worker + Firestore cache)
 
 ## Stack
 
@@ -42,7 +42,7 @@ Members are matched by **verified** email address (`email_verified` in the rules
 
 ## Tests
 
-- Logic: `node tests/logic.test.js`
+- Logic: `node tests/logic.test.js`; texts and language choice: `node tests/i18n.test.js`
 - Security rules, in the Firestore emulator, nothing is published:
   `npm i -D @firebase/rules-unit-testing firebase` then
   `firebase emulators:exec --only firestore --project demo-tripbook "node tests/rules.cjs"`

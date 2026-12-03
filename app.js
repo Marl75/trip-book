@@ -1355,10 +1355,31 @@ function openPlaceForm(place, at) {
 }
 
 // ---------- Menu ----------
+function changeLang(pref) {
+  const before = currentLang;
+  setLang(pref);
+  closeSheet();
+  if (currentLang === before) return;
+  if (DEMO) { location.reload(); return; } // le voyage d'exemple est écrit dans une seule langue
+  refreshLang();
+}
+function refreshLang() {
+  if (!DEMO && window.firebase && firebase.apps.length) firebase.auth().languageCode = currentLang; // e-mails de connexion
+  render();
+}
+window.addEventListener('languagechange', () => {
+  if (langPref !== 'auto') return;
+  useLang();
+  refreshLang();
+});
+
 function openMenu() {
   openSheet(t('appName'), `
     <div class="menu-user">${icon('share', 18)} ${esc(state.user.email)}</div>
-    <button class="menu-item" data-action="toggle-lang">${icon('globe')} ${esc(t('language'))}</button>
+    <div class="menu-lang" role="group" aria-label="${esc(t('language'))}">
+      <div class="menu-lang-title">${icon('globe')} ${esc(t('language'))}</div>
+      <div class="opt-list">${[['auto', t('langAuto')], ['fr', 'Français'], ['en', 'English']].map(([v, label]) => `<button class="opt ${langPref === v ? 'on' : ''}" data-action="set-lang" data-lang="${v}" aria-pressed="${langPref === v}"><span class="opt-label"${v === 'auto' ? '' : ` lang="${v}"`}>${esc(label)}</span><span class="opt-check">${langPref === v ? icon('check', 18) : ''}</span></button>`).join('')}</div>
+    </div>
     <button class="menu-item" data-action="logout">${icon('logout')} ${esc(t('logout'))}</button>`);
 }
 
@@ -1379,7 +1400,8 @@ document.addEventListener('click', e => {
     case 'gallery': { const g = el.parentElement.querySelector('.stay-gallery'); g.scrollBy({ left: (el.dataset.dir === 'next' ? 1 : -1) * g.clientWidth, behavior: 'smooth' }); break; }
     case 'menu': openMenu(); break;
     case 'logout': closeSheet(); logout(); break;
-    case 'toggle-lang': setLang(currentLang === 'fr' ? 'en' : 'fr'); closeSheet(); render(); break;
+    case 'toggle-lang': changeLang(currentLang === 'fr' ? 'en' : 'fr'); break; // écran de connexion
+    case 'set-lang': changeLang(el.dataset.lang); break;
     case 'new-trip': newTrip(); break;
     case 'edit-trip': editTrip(); break;
     case 'cover': openCoverPicker(); break;
