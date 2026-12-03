@@ -265,7 +265,14 @@
     return { reviews: (s.match(/Note Booking [\d.,]+\/10\s*\(([\d\s\u202f]+) avis\)/i) || [])[1] || '', freeCancel: /Annulation gratuite/i.test(s), rest };
   }
 
-  const api = { splitPrice, stayInfo, isTransferDay, islandOf, inTitle, eventKey, applyOrder, stayGroups, dayRows, stage, rivals, decided, routeGroups, midPoint, findPoint, addDays, sameArea, buildDays, citySegments, dayValue, todayISO, nightsBetween, tripStatus, parseCoords, parsePlaceName, isShortMapsLink, sortItems, groupByArea, normalizeEmail, isEmail };
+  // Recherche dans le nom et la note : tous les mots, sans tenir compte des accents ni des majuscules
+  function matchesSearch(place, query) {
+    const words = flat(query).split(/\s+/).filter(Boolean);
+    const text = flat(place.name) + ' ' + flat(place.notes);
+    return words.every(w => text.includes(w));
+  }
+
+  const api = { matchesSearch, splitPrice, stayInfo, isTransferDay, islandOf, inTitle, eventKey, applyOrder, stayGroups, dayRows, stage, rivals, decided, routeGroups, midPoint, findPoint, addDays, sameArea, buildDays, citySegments, dayValue, todayISO, nightsBetween, tripStatus, parseCoords, parsePlaceName, isShortMapsLink, sortItems, groupByArea, normalizeEmail, isEmail };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.Logic = api;
 })(this);

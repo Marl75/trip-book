@@ -12,6 +12,7 @@ function demoData(lang) {
     trips: [{
       id: 'demo-th', title: fr ? 'Thaïlande' : 'Thailand', destination: fr ? 'Thaïlande' : 'Thailand',
       startDate: '2027-01-12', endDate: '2027-01-26', cover: demoCover(), coverCredit: '',
+      description: fr ? 'Temples à Bangkok, puis plages et îles dans le sud.' : 'Temples in Bangkok, then beaches and islands in the south.',
       ownerUid: 'demo-user', ownerEmail: me, memberEmails: [me, friend]
     }],
     items: {

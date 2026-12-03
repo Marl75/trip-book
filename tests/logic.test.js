@@ -89,5 +89,9 @@ eq('endroit inconnu', [L.findPoint('Singapour', known), L.findPoint('', known)],
 eq('milieu', L.midPoint([{ lat: 0, lng: 2 }, { lat: 2, lng: 4 }]), { lat: 1, lng: 3 });
 eq('idées triées par heure', L.buildDays({ startDate: '2027-01-10' }, [{ id: 'b', kind: 'plan', status: 'idea', date: '2027-01-10', time: '12:30' }, { id: 'a', kind: 'plan', status: 'idea', date: '2027-01-10', time: '07:30' }])[0].ideas.map(i => i.id), ['a', 'b']);
 
+const wat = { name: 'Wat Chedi Luang', notes: 'Vieille ville et temples. Fermé à 17h' };
+eq('recherche : nom, note, accents, plusieurs mots', ['', 'chedi', 'FERME', 'luang vieille', 'luang plage'].map(q => L.matchesSearch(wat, q)), [true, true, true, true, false]);
+eq('recherche sans note', [L.matchesSearch({ name: 'Wat' }, 'wat'), L.matchesSearch({ name: 'Wat' }, 'x')], [true, false]);
+
 console.log(`${ok} ok, ${ko} échec(s)`);
 process.exit(ko ? 1 : 0);

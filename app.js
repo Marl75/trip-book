@@ -245,7 +245,7 @@ const state = {
   trips: [], tripsLoaded: false,
   tripId: null, tab: 'essentials',
   items: [], places: [], unsubs: [],
-  cat: 'all', area: 'all', fav: 'all',
+  cat: 'all', area: 'all', fav: 'all', q: '',
   sort: (() => { try { return localStorage.getItem('tripbook-sort') === 'rating' ? 'rating' : 'name'; } catch { return 'name'; } })(),
   openFlights: new Set(), airline: 'all', stayArea: 'all',
   staySort: (() => { try { return localStorage.getItem('tripbook-staysort') || 'date'; } catch { return 'date'; } })(),
@@ -271,14 +271,14 @@ function onRoute() {
   if (r.tripId !== state.tripId) {
     state.unsubs.forEach(u => u());
     state.unsubs = [];
-    state.items = []; state.places = []; state.cat = 'all'; state.area = 'all'; state.fav = 'all'; state.airline = 'all'; state.stayArea = 'all'; state.day = null; state.moreIdeas = null; resetMap();
+    state.items = []; state.places = []; state.cat = 'all'; state.area = 'all'; state.fav = 'all'; state.q = ''; state.airline = 'all'; state.stayArea = 'all'; state.day = null; state.moreIdeas = null; resetMap();
     state.tripId = r.tripId;
     if (r.tripId) {
       state.unsubs.push(Store.watchSub(r.tripId, 'items', list => { state.items = list; render(); }, fail));
       state.unsubs.push(Store.watchSub(r.tripId, 'places', list => { state.places = list; render(); }, fail));
     }
   }
-  if (r.tab !== state.tab) { state.fav = 'all'; resetMap(); }
+  if (r.tab !== state.tab) { state.fav = 'all'; state.q = ''; resetMap(); }
   if (r.oldMap && !state.mapOn.includes('places')) setMapOn('places', true); // anciens liens vers l'onglet Carte
   state.tab = r.tab;
   render();
@@ -399,11 +399,15 @@ function render() {
     if (state.mapTouched) state.mapView = { center: state.map.getCenter(), zoom: state.map.getZoom() };
     state.map.stop(); state.map.remove(); state.map = null; state.mapHover = null;
   }
+  // L'écran est redessiné pendant la frappe : on garde le curseur dans la recherche
+  const was = document.activeElement && document.activeElement.id === 'place-q' ? document.activeElement : null;
+  const caret = was ? [was.selectionStart, was.selectionEnd] : null;
   $('#app').classList.toggle('in-trip', !!trip);
   $('#app').innerHTML = (DEMO ? demoBanner() : '') + (trip ? renderTrip(trip) : renderHome());
   if (kept) { $('#trip-map').replaceWith(kept); mountTripMap(trip, true); }
   else if (trip && (onMap() || split())) mountTripMap(trip);
   if (trip && state.tab === 'days') scrollStrip();
+  if (caret && $('#place-q')) { $('#place-q').focus({ preventScroll: true }); $('#place-q').setSelectionRange(...caret); }
 }
 
 function demoBanner() {
@@ -487,6 +491,7 @@ function renderTrip(trip) {
         <button class="avatars" data-action="share" aria-label="${esc(t('share'))}">${members.slice(0, 4).map(e => `<span class="avatar" title="${esc(e)}">${esc(nameFromEmail(e).slice(0, 1).toUpperCase())}</span>`).join('')}</button>
       </div>
     </div>
+    ${trip.description ? `<p class="trip-desc">${esc(trip.description)}</p>` : ''}
     <nav class="tabs" role="tablist">
       ${tabs.map(([k, ic, label]) => `<a role="tab" aria-selected="${state.tab === k}" class="tab ${state.tab === k ? 'active' : ''}" href="#/trip/${encodeURIComponent(trip.id)}/${k}">${icon(ic, 18)}<span>${esc(label)}</span></a>`).join('')}
     </nav></div>
@@ -640,6 +645,7 @@ function itemCard(item) {
 
 // ---------- Onglet Lieux ----------
 // Filtres : ville / endroit (ligne 1) puis catégorie (ligne 2)
+const inSearch = p => Logic.matchesSearch(p, state.q);
 const inArea = p => state.area === 'all' || (p.area || '').trim() === state.area;
 const favsOf = p => p.favBy || [];
 const isMyFav = p => favsOf(p).includes(state.email);
@@ -710,7 +716,7 @@ function stayArea(i) {
   return knownAreas().find(a => addr.includes(a.toLowerCase())) || '';
 }
 function placesMatching(except) {
-  return state.places.filter(p => (except === 'area' || inArea(p)) && (except === 'fav' || inFav(p))
+  return state.places.filter(p => inSearch(p) && (except === 'area' || inArea(p)) && (except === 'fav' || inFav(p))
     && (except === 'cat' || state.cat === 'all' || placeCat(p) === state.cat));
 }
 function filterOptions(dim) {
@@ -809,7 +815,7 @@ function ratingHtml(p) {
   const n = p.ratingCount ? ` · ${nf.format(p.ratingCount)} ${t('reviews')}` : '';
   return `<span class="rating" title="${esc(t('googleRating'))}">★ ${esc(r)}<small>${esc(n)}</small></span>`;
 }
-const filteredPlaces = () => state.places.filter(p => inArea(p) && inFav(p) && (state.cat === 'all' || (p.category || 'other') === state.cat));
+const filteredPlaces = () => state.places.filter(p => inSearch(p) && inArea(p) && inFav(p) && (state.cat === 'all' || (p.category || 'other') === state.cat));
 
 function placeGroups() {
   const groups = Logic.groupByArea(filteredPlaces(), t('otherArea'));
@@ -821,16 +827,20 @@ function placeGroups() {
 }
 const placesShown = () => placeGroups().flatMap(g => g.list);
 
+function placeSearch() {
+  return `<div class="place-search">${icon('search', 18)}<input class="input" type="search" id="place-q" value="${esc(state.q)}" placeholder="${esc(t('placeSearchPh'))}" aria-label="${esc(t('placeSearchPh'))}" autocomplete="off" enterkeyhint="search"></div>`;
+}
+
 function renderPlaces() {
   if (!state.places.length) return `<div class="empty small"><p>${esc(t('emptyPlaces'))}</p></div>`;
-  if (onMap()) return viewBar(filterBar(['area', 'cat', 'fav', 'sort'])) + renderMapView(currentTrip());
+  if (onMap()) return placeSearch() + viewBar(filterBar(['area', 'cat', 'fav', 'sort'])) + renderMapView(currentTrip());
   const groups = placeGroups();
   const sortBar = state.places.some(p => typeof p.rating === 'number') ? `<div class="sort-bar" role="group" aria-label="${esc(t('sortBy'))}">
     <span>${esc(t('sortBy'))}</span>
     <button class="seg ${state.sort === 'name' ? 'on' : ''}" data-action="sort" data-sort="name" aria-pressed="${state.sort === 'name'}">${esc(t('sortName'))}</button>
     <button class="seg ${state.sort === 'rating' ? 'on' : ''}" data-action="sort" data-sort="rating" aria-pressed="${state.sort === 'rating'}">★ ${esc(t('sortRating'))}</button>
   </div>` : '';
-  return viewBar(filterBar(['area', 'cat', 'fav', 'sort'])) + groups.map(g => `
+  return placeSearch() + viewBar(filterBar(['area', 'cat', 'fav', 'sort'])) + (groups.length ? '' : `<p class="map-empty">${esc(t('locNone'))}</p>`) + groups.map(g => `
     <section class="section"><h2 class="section-title">${icon('pin', 18)} ${esc(g.area)} <span class="count">${g.list.length}</span></h2>
       <div class="place-list">${g.list.map(placeCard).join('')}</div></section>`).join('');
 }
@@ -888,7 +898,7 @@ function fieldHtml(f, v) {
   const val = v ?? '';
   const req = f.required ? ' required' : '';
   let input;
-  if (f.type === 'textarea') input = `<textarea id="${id}" name="${f.name}" class="input" rows="3" placeholder="${esc(f.ph || '')}">${esc(val)}</textarea>`;
+  if (f.type === 'textarea') input = `<textarea id="${id}" name="${f.name}" class="input" rows="3" placeholder="${esc(f.ph || '')}"${f.max ? ` maxlength="${f.max}"` : ''}>${esc(val)}</textarea>`;
   else if (f.type === 'select') input = `<select id="${id}" name="${f.name}" class="input">${f.options.map(([k, l]) => `<option value="${esc(k)}" ${k === val ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select>`;
   else if (f.type === 'cats') input = `<div class="cat-picker" role="radiogroup">${CATEGORIES.map(c => `<label class="cat-opt"><input type="radio" name="${f.name}" value="${c}" ${c === (val || 'other') ? 'checked' : ''}><span style="--c:${CAT_COLORS[c]}">${icon(c, 16)} ${esc(t('cats.' + c))}</span></label>`).join('')}</div>`;
   else input = `<input id="${id}" name="${f.name}" class="input" type="${f.type || 'text'}" value="${esc(val)}" placeholder="${esc(f.ph || '')}"${f.list ? ` list="${f.list}"` : ''}${f.type === 'email' ? ' autocomplete="email"' : ''}${req}>`;
@@ -1145,6 +1155,7 @@ function tripFields() {
     { name: 'destination', label: t('tripDest'), ph: t('tripDestPh'), hint: t('tripDestHint') },
     { name: 'startDate', label: t('start'), type: 'date', half: true },
     { name: 'endDate', label: t('end'), type: 'date', half: true },
+    { name: 'description', label: t('tripDesc'), type: 'textarea', ph: t('tripDescPh'), max: 500 },
   ];
 }
 
@@ -1450,6 +1461,16 @@ document.addEventListener('click', e => {
 }, true);
 
 // Garde ouverte la liste d'options d'un jour quand l'écran se redessine
+let searchTimer = null;
+function onSearch(e) {
+  if (e.target.id !== 'place-q') return;
+  clearTimeout(searchTimer);
+  if (e.isComposing) return;
+  state.q = e.target.value;
+  searchTimer = setTimeout(() => { resetMap(); render(); }, 180);
+}
+document.addEventListener('input', onSearch);
+document.addEventListener('compositionend', onSearch);
 document.addEventListener('toggle', e => {
   if (!e.target.matches || !e.target.matches('.pick')) return;
   if (e.target.open) state.openPick = e.target.dataset.key;

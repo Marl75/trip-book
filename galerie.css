@@ -118,3 +118,7 @@ body{font-family:'Instrument Sans',system-ui,sans-serif}
 
 .menu-privacy{display:flex;align-items:center;min-height:44px;padding:0 8px;font-size:14px;color:#6B6B6B;text-decoration:underline;text-underline-offset:4px}
 a.lang-switch{display:inline-block;color:#6B6B6B;text-decoration:underline;text-underline-offset:4px}
+/* Description du voyage (facultative) */
+.trip-desc{max-width:var(--page-w);margin:0 auto;padding:16px 20px 0;font-size:15px;line-height:1.5;color:#444;white-space:pre-line;overflow-wrap:anywhere}
+@media(min-width:1000px){.in-trip .trip-desc{width:100%;margin:0;padding:0 20px 12px;font-size:14px}}
+.place-search{position:relative;margin-bottom:12px}.place-search svg{position:absolute;left:16px;top:50%;transform:translateY(-50%);pointer-events:none;color:#555}.place-search .input{padding-left:44px;width:100%}

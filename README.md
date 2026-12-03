@@ -9,7 +9,7 @@ Companion to [My Trips](https://github.com/Marl75/mes-voyages): same Firebase pr
 ## Features
 
 - **Essentials**: flights (route, times with +1 day, seats, baggage, booking ref with copy button), stays (dates, nights, address, map link), transfers (taxi, van, ferry…), free notes (visa, insurance…), all sorted by date
-- **Places**: 8 categories, grouped by area (Bangkok, Krabi…), photo, notes, link, "done" toggle, category filter
+- **Places**: 8 categories, grouped by area (Bangkok, Krabi…), photo, notes, link, "done" toggle, search in names and notes, category filter
 - **List / Map**: stays, transfers, places and days each switch to a map with the same filters and order; price tags on stays, numbered stops on days, routes on transfers; tap the Places map to add a place there
 - **Location**: search an address, paste a Google Maps link (coordinates and place name are read from it), or tap the mini map. Short `maps.app.goo.gl` links carry no coordinates: the app says so
 - **Cover photo** per trip, and a photo per place: from the phone (resized and compressed in the browser, stored in Firestore) or searched on Wikimedia Commons (credit shown)
@@ -26,7 +26,7 @@ Companion to [My Trips](https://github.com/Marl75/mes-voyages): same Firebase pr
 ## Data
 
 ```
-trips/{tripId}            title, destination, startDate, endDate, cover, coverCredit, center,
+trips/{tripId}            title, destination, description, startDate, endDate, cover, coverCredit, center,
                           ownerUid, ownerEmail, memberEmails[]  (lower-case emails, max 10)
 trips/{tripId}/items/{id} kind: flight | stay | transfer | note, + fields of that kind
 trips/{tripId}/places/{id} name, category, area, lat, lng, notes, link, photo, photoCredit, done
