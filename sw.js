@@ -1,7 +1,7 @@
 // Fichiers de l'appli : réseau d'abord, en revalidant toujours auprès du serveur (pas de copie HTTP périmée),
 // cache si hors connexion. index.html charge style.css?v=… et app.js?v=… : tools/bump-version.sh change ce numéro.
 // Bibliothèques, polices et tuiles : cache d'abord. Changer CACHE_NAME seulement si la liste ci-dessous change.
-const CACHE_NAME = 'trip-book-v6';
+const CACHE_NAME = 'trip-book-v7'; // v7 : bibliothèques avec contrôle d'intégrité (SRI), recopiées en mode CORS
 const STATIC_ASSETS = [
   './', './index.html', './manifest.json',
   './icons/icon.svg', './icons/icon-192.png',
