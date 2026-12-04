@@ -206,6 +206,20 @@ function createFirebaseStore() {
       b.commit().catch(fail);
     },
     deleteSub(tripId, sub, id) { trips().doc(tripId).collection(sub).doc(id).delete().catch(fail); },
+    // Suppression du compte : liste à jour depuis le serveur (pas la copie locale)
+    async myTrips(email) { return snap(await trips().where('memberEmails', 'array-contains', email).get({ source: 'server' })); },
+    // Quitter un voyage d'une autre personne : retirer d'abord son e-mail des favoris (tant qu'on est membre)
+    async leaveTrip(id, email) {
+      const FV = firebase.firestore.FieldValue;
+      for (const sub of ['items', 'places']) {
+        const s = await trips().doc(id).collection(sub).where('favBy', 'array-contains', email).get({ source: 'server' });
+        for (const d of s.docs) await d.ref.update({ favBy: FV.arrayRemove(email) });
+      }
+      const t = (await trips().doc(id).get({ source: 'server' })).data();
+      await trips().doc(id).update({ memberEmails: t.memberEmails.filter(e => e !== email), updatedAt: ts() });
+    },
+    // Appareil partagé : efface la copie des voyages gardée pour le hors connexion
+    async clearLocal() { try { await db.terminate(); await db.clearPersistence(); } catch (e) { console.warn('Copie locale non effacée :', e); } },
   };
 }
 
@@ -394,9 +408,58 @@ function stop() {
   closeSheet();
 }
 
-function logout() {
+async function logout() {
   if (DEMO) { location.href = location.pathname; return; }
-  Store.auth.signOut();
+  await Store.auth.signOut();
+  await Store.clearLocal();
+  location.reload();
+}
+
+// Suppression du compte. Firebase exige une connexion récente : mot de passe, ou Google à nouveau.
+// Les voyages créés par ce compte sont supprimés pour tous leurs membres ; les autres, on les quitte.
+const usesGoogle = () => Store.auth.currentUser.providerData.some(p => p.providerId === 'google.com');
+function openDeleteAccount() {
+  const user = Store.auth.currentUser;
+  const mine = state.trips.filter(tr => tr.ownerUid === user.uid);
+  const sharedMine = mine.filter(tr => (tr.memberEmails || []).length > 1).length;
+  const others = state.trips.length - mine.length;
+  const google = usesGoogle();
+  openSheet(t('deleteAccount'), `
+    <p>${esc(t('deleteAccountBody', { mine: mine.length, others }))}</p>
+    ${sharedMine ? `<p class="form-error">${esc(t('deleteAccountShared', { n: sharedMine }))}</p>` : ''}
+    <form id="delete-account-form" novalidate>
+      ${google ? `<p class="form-hint">${esc(t('deleteAccountGoogle'))}</p>` : `<div class="field"><label for="delete-pw">${esc(t('passwordPh'))}</label><input id="delete-pw" class="input" type="password" autocomplete="current-password"></div>`}
+      <div class="form-error hidden" id="delete-err"></div>
+      <button class="btn danger" type="submit">${esc(t('deleteForGood'))}</button>
+    </form>`, sheet => {
+    const form = $('#delete-account-form', sheet), err = $('#delete-err', sheet), btn = $('button[type=submit]', form);
+    form.addEventListener('submit', async e => {
+      e.preventDefault();
+      btn.disabled = true; err.classList.add('hidden');
+      try { await deleteAccount(google ? null : $('#delete-pw', sheet).value); }
+      catch (x) {
+        console.error(x);
+        err.textContent = ['auth/invalid-credential', 'auth/wrong-password', 'auth/invalid-login-credentials', 'auth/missing-password'].includes(x && x.code) ? t('errLogin')
+          : (x && x.code) === 'auth/network-request-failed' ? t('errOffline') : t('errGeneric');
+        err.classList.remove('hidden'); btn.disabled = false;
+      }
+    });
+  });
+}
+async function deleteAccount(password) {
+  if (navigator.onLine === false) throw { code: 'auth/network-request-failed' };
+  const user = Store.auth.currentUser, email = state.email;
+  if (password === null) await user.reauthenticateWithPopup(new firebase.auth.GoogleAuthProvider());
+  else await user.reauthenticateWithCredential(firebase.auth.EmailAuthProvider.credential(user.email, password));
+  const trips = await Store.myTrips(email);
+  stop();
+  for (const trip of trips) {
+    if (trip.ownerUid === user.uid) await Store.deleteTrip(trip.id);
+    else await Store.leaveTrip(trip.id, email);
+  }
+  await user.delete();
+  await Store.clearLocal();
+  location.reload();
 }
 
 // ---------- Rendu principal ----------
@@ -1404,6 +1467,7 @@ function openMenu() {
       <div class="opt-list">${[['auto', t('langAuto')], ['fr', 'Français'], ['en', 'English']].map(([v, label]) => `<button class="opt ${langPref === v ? 'on' : ''}" data-action="set-lang" data-lang="${v}" aria-pressed="${langPref === v}"><span class="opt-label"${v === 'auto' ? '' : ` lang="${v}"`}>${esc(label)}</span><span class="opt-check">${langPref === v ? icon('check', 18) : ''}</span></button>`).join('')}</div>
     </div>
     <button class="menu-item" data-action="logout">${icon('logout')} ${esc(t('logout'))}</button>
+    ${DEMO ? '' : `<button class="menu-item" data-action="delete-account">${icon('trash')} ${esc(t('deleteAccount'))}</button>`}
     <a class="menu-privacy" href="privacy-policy.html?lang=${currentLang}">${esc(t('privacy'))}</a>`);
 }
 
@@ -1424,6 +1488,7 @@ document.addEventListener('click', e => {
     case 'gallery': { const g = el.parentElement.querySelector('.stay-gallery'); g.scrollBy({ left: (el.dataset.dir === 'next' ? 1 : -1) * g.clientWidth, behavior: 'smooth' }); break; }
     case 'menu': openMenu(); break;
     case 'logout': closeSheet(); logout(); break;
+    case 'delete-account': openDeleteAccount(); break;
     case 'toggle-lang': changeLang(currentLang === 'fr' ? 'en' : 'fr'); break; // écran de connexion
     case 'set-lang': changeLang(el.dataset.lang); break;
     case 'new-trip': newTrip(); break;
