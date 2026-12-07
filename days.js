@@ -122,10 +122,10 @@ function eventRow(e, d) {
   let ic = 'stay', title = '', sub = [], color = '#111111';
   if (e.type === 'flight') {
     const plus = dayDiff(it.date, it.arrDate);
-    ic = 'flight'; title = `${it.from || '—'} → ${it.to || '—'}`;
+    ic = 'takeoff'; title = `${it.from || '—'} → ${it.to || '—'}`;
     sub = [it.airline, it.number, it.terminal && `${t('terminal')} ${it.terminal}`, it.arrTime && t('arrivesAt', { time: it.arrTime }) + (plus ? ` +${plus}` : '')];
   } else if (e.type === 'arrival') {
-    ic = 'flight'; title = t('landing', { to: it.to || '' }); sub = [it.airline, it.number];
+    ic = 'landing'; title = t('landing', { to: it.to || '' }); sub = [it.airline, it.number];
   } else if (e.type === 'transfer') {
     ic = MODE_ICON[it.mode] || 'car'; title = `${it.from || '—'} → ${it.to || '—'}`; sub = [t('modes.' + (it.mode || 'other')), it.company];
   } else if (isPlan) {
