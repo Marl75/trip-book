@@ -122,3 +122,15 @@ a.lang-switch{display:inline-block;color:#6B6B6B;text-decoration:underline;text-
 .trip-desc{max-width:var(--page-w);margin:0 auto;padding:16px 20px 0;font-size:15px;line-height:1.5;color:#444;white-space:pre-line;overflow-wrap:anywhere}
 @media(min-width:1000px){.in-trip .trip-desc{width:100%;margin:0;padding:0 20px 12px;font-size:14px}}
 .place-search{position:relative;margin-bottom:12px}.place-search svg{position:absolute;left:16px;top:50%;transform:translateY(-50%);pointer-events:none;color:#555}.place-search .input{padding-left:44px;width:100%}
+
+/* Transports et hébergement : icône dans une pastille ronde */
+.vr>.ic,.vr-main>.ic{box-sizing:content-box;width:18px;height:18px;padding:8px;border-radius:50%;background:#EDEDEA;flex:none}
+.vr.todo>.ic{background:#fff}
+@media(max-width:420px){div.vr .tag-st{margin-left:44px}.vr.todo .vr-t{flex-basis:calc(100% - 48px)}.vr.todo .vr-n{margin-left:44px}}
+.route-line .ic{transform:rotate(45deg)}
+
+/* Mobile : barre d'onglets centrée, bouton + au-dessus à droite */
+@media(max-width:999px){
+.tabs{left:50%;right:auto;width:calc(100% - 32px);max-width:360px;transform:translateX(-50%)}
+.in-trip .fab{bottom:calc(84px + var(--safe-bottom))}
+}
