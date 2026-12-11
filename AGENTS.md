@@ -8,7 +8,7 @@ Trip Book ("Carnet de voyage", sometimes called "Voyage book"): one trip in deta
 
 ## Firebase
 
-- This app uses the Firebase project **`mes-voyages-acea0`** (`trips/{tripId}` with `items` and `places`). The id keeps an old name; since December 2026 My Trips has its own project (`my-trips-u7hz6`). The README line saying both apps share a project is outdated.
+- This app uses the Firebase project **`mes-voyages-acea0`** (`trips/{tripId}` with `items` and `places`). The id keeps an old name; since December 2026 My Trips has its own project (`my-trips-u7hz6`).
 - `firebase deploy` from this repo only touches `mes-voyages-acea0`.
 - `firestore.rules` still contains the `users/{uid}/destinations` rule: the 15 My Trips destinations were left there as a copy (nothing deleted).
 

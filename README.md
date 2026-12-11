@@ -2,7 +2,7 @@
 
 Progressive web app for one trip at a time: flights, stays, transfers and notes, plus your own pins (restaurants, beaches, temples, activities) grouped by area, on a list and on a map. A trip can be shared with other people, who see and edit everything.
 
-Companion to [My Trips](https://github.com/Marl75/mes-voyages): same Firebase project, so the same account works in both apps.
+Companion to [My Trips](https://github.com/Marl75/mes-voyages). Since December 2026 each app has its own Firebase project, so accounts are separate: sign up in each app.
 
 **Demo without an account:** open the app with `?demo` (sample trips, nothing is saved; photo credits in `demo/credits.html`).
 
